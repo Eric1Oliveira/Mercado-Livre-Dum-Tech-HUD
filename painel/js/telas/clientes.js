@@ -21,6 +21,7 @@ import { recarregar } from "../painel.js";
 import { ESTADOS_DE_USO, diaLocal } from "../saude.js";
 import { agir, chips, el, iniciaisDe, limpar, pilula, pilulaSituacao, recado, tabela } from "../ui.js";
 import { ficha } from "./comercial.js";
+import { novoCliente } from "./novo-cliente.js";
 
 const CHAVE = "dumtech.painel.clientes";
 
@@ -105,6 +106,9 @@ export async function clientes(alvo) {
       el("div", { classe: "ferramentas" }, [
         el("button", { classe: "botao botao-fantasma", texto: "Exportar", title: "Baixa os clientes filtrados (ou selecionados) em CSV",
                        onclick: () => exportar(linhas, agora) }),
+        el("button", { classe: "botao botao-primario", texto: "Novo cliente",
+                       title: "Fechou pelo Mercado Livre, WhatsApp ou balcão: cadastra e gera a chave",
+                       onclick: () => novoCliente() }),
       ]),
     ]),
     el("section", { classe: "cartao gestao-lista" }, [

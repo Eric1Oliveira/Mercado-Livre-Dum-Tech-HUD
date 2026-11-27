@@ -494,7 +494,7 @@ def fluxo_caixa(d, hub):
     d.dizer("E onde o dinheiro está: banco e gaveta")
     yield from d.apontar(d.rotulo("Onde o dinheiro esta"))
     yield 1600
-    yield from aba(d, "Painel", "O Painel mostra o que vence e o que atrasou", 2200)
+    yield from aba(d, "Visão geral", "A Visão geral mostra o que vence e o que atrasou", 2200)
     yield from fim(d, "Se o saldo for ficar negativo, o Fluxo avisa a data antes.")
 
 
@@ -691,9 +691,11 @@ def link_de_agendamento(d, hub):
     yield from d.clicar(d.botao("Copiar"), espera=1600)
     yield from d.apontar(d.botao("Enviar no WhatsApp"), QPoint(40, 16))
     yield 1200
-    d.dizer("Em Serviços e Horário de atendimento você escolhe o que aparece")
-    yield from d.apontar(d.botao("Adicionar serviço"), QPoint(30, 14))
-    yield 2200
+    d.dizer("Em Horário de atendimento você escolhe os dias; os serviços ficam na aba Serviços")
+    yield from d.apontar(d.rotulo("Horário de atendimento"))
+    yield 1600
+    yield from d.apontar(d.botao("Serviços"))
+    yield 1600
 
     # um cliente marca pelo celular: a resposta do servidor chega como chegaria de verdade
     entrada = next(e for e in hub.registry.available() if e.app_id == "agenda")

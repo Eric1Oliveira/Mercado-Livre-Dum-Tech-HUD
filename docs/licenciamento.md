@@ -391,16 +391,33 @@ Para apontar para outro projeto Supabase (homologacao), use
 | verificar sem internet | avisa, mas **mantem** a licenca que ja estava valendo |
 | migrations ainda nao aplicadas | "O servidor de licencas ainda nao esta preparado..." |
 
+## Mensalidade automatica (Mercado Pago)
+
+Desde 05/11/2026 (migration `20261105120000_mercado_pago.sql`, desenho em
+`docs/superpowers/specs/2026-11-04-mercado-pago-design.md`):
+
+- **Assinar:** o site mostra o Card Payment Brick do MP; o token do cartao vai
+  para `mensalidade/assinar`, que cria a assinatura (`preapproval`, sem plano)
+  com o valor DO PEDIDO gravado no banco e confirma na hora. Teste em
+  andamento so e cobrado no dia seguinte ao fim do teste.
+- **Avisos:** `mensalidade/mp` recebe o webhook (confere `x-signature`, busca o
+  recurso na API do MP) e aplica: parcela paga -> em dia; recusada -> carencia;
+  assinatura cancelada -> encerra no fim do periodo pago.
+- **Rotina diaria:** `mensalidade/rotina` (pg_cron, `supabase/agendar_rotina.sql`):
+  conferencia no MP, lembrete do fim do teste, pedido abandonado.
+- **Chave geral:** `mensalidade_config.cobranca_automatica` (painel: Planos e
+  precos). Desligada, o site volta ao WhatsApp.
+- **Vitalicio:** regra do banco proibe assinatura do MP em licenca vitalicia, e
+  toda funcao `dumtech_mp_*` a recusa.
+- **Segredos:** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `DUMTECH_ROTINA_SEGREDO`
+  (Edge Functions) e `MP_PUBLIC_KEY` (landingpage/js/config.js).
+
 ## O que ainda falta (proximas etapas)
 
-1. **Painel administrativo**: hoje a emissao e por SQL. A estrutura ja esta
-   pronta para ele (`licencas_resumo` + as funcoes de administracao). Ele **nao**
-   pode nascer dentro do Hub do cliente: a `service_role` nunca pode viajar num
-   `.exe`. O caminho e um Hub interno (ou uma tela so sua) com login do Supabase
-   Auth e policies para o usuario administrador.
-2. **Vendas**: quando fizer sentido registrar o dinheiro (`cliente comprou
-   produto/combo por R$ X em tal data`), entra uma tabela `vendas` apontando
-   para `clientes`, `produtos`/`combos` e `licencas`. Nada precisa mudar no que
-   ja existe.
-3. **Renovacao automatica** de assinaturas (hoje e um `update expira_em`).
-4. **Limite de tentativas por IP/chave**: hoje elas so ficam registradas.
+1. **Pix recorrente** na mensalidade, se o Mercado Pago liberar na conta.
+2. **Cliente trocar de plano sozinho** (hoje o Eric troca na ficha e o valor no
+   MP acompanha).
+3. **Limite de tentativas no checkout avulso antigo** (`checkout/criar`).
+
+(O painel administrativo, o limite de tentativas por IP/chave e a renovacao
+automatica, que estavam aqui, ja existem.)

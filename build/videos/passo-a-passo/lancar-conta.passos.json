@@ -1,5 +1,5 @@
 {
- "duracao": 22.1,
+ "duracao": 22.0,
  "passos": [
   {
    "t": 2.8,
@@ -22,7 +22,7 @@
    "texto": "Categoria e cliente (com sugestões)"
   },
   {
-   "t": 16.7,
+   "t": 16.6,
    "texto": "Salve: a conta aparece no vencimento certo"
   }
  ]

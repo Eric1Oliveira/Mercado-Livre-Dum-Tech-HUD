@@ -1,5 +1,5 @@
 {
- "duracao": 19.0,
+ "duracao": 18.7,
  "passos": [
   {
    "t": 2.8,
@@ -10,16 +10,16 @@
    "texto": "O gráfico mostra o saldo de hoje e dos próximos dias"
   },
   {
-   "t": 7.9,
+   "t": 7.8,
    "texto": "Dia a dia: o que entra e o que sai em cada data"
   },
   {
-   "t": 10.5,
+   "t": 10.2,
    "texto": "E onde o dinheiro está: banco e gaveta"
   },
   {
-   "t": 12.9,
-   "texto": "O Painel mostra o que vence e o que atrasou"
+   "t": 12.6,
+   "texto": "A Visão geral mostra o que vence e o que atrasou"
   }
  ]
 }

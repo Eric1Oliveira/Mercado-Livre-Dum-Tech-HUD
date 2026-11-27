@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 
 from PySide6 import __version__ as pyside_version
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
@@ -18,6 +18,9 @@ from ...ui.widgets.common import Card, IconBadge, label
 
 
 class AboutView(QWidget):
+    #: "Tutoriais em video": o Hub abre o passo a passo ja liberado (com o codigo de cliente)
+    tutoriais = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         paths = get_paths()
@@ -89,6 +92,9 @@ class AboutView(QWidget):
         guia = Button("Guia de instalação", "external", "ghost")
         guia.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(URL_GUIA)))
         acoes.addWidget(guia)
+        tutoriais = Button("Tutoriais em vídeo", "play", "ghost")
+        tutoriais.clicked.connect(self.tutoriais.emit)
+        acoes.addWidget(tutoriais)
         acoes.addStretch(1)
         card.body.addLayout(acoes)
         return card

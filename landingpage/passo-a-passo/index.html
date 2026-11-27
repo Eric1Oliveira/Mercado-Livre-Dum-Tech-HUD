@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
-<!-- Só scripts desta pasta. Vídeo e capa vêm daqui mesmo; a cópia da loja que viaja dentro do programa
-     não leva os vídeos (para o instalador não engordar) e busca no site publicado. Nada fala com o banco. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://dumtechsolution.com; media-src 'self' https://dumtechsolution.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- Só scripts deste site. Vídeo e capa vêm daqui mesmo; a cópia da loja que viaja dentro do programa
+     não leva os vídeos (para o instalador não engordar) e busca no site publicado. Desde 27/11/2026 a
+     página é só de cliente: a porta (acesso.js) pergunta ao servidor quem chegou pelo Hub, e é só isso. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://dumtechsolution.com; media-src 'self' https://dumtechsolution.com; connect-src 'self' https://kpiyhhmtteojqxhhmcyr.supabase.co http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<!-- só para cliente: fora da busca do Google -->
+<meta name="robots" content="noindex, nofollow">
 <title>Passo a passo do DumTech Hub — vídeos de como fazer cada coisa</title>
 <meta name="description" content="Vídeos curtos do DumTech Hub de verdade: como cadastrar produtos, vender no balcão, fechar o caixa, lançar contas, abrir ordem de serviço e muito mais. Escreva a sua dúvida e o vídeo certo aparece.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%237353F6'/><path d='M6 6h4v4H6z M14 6h4v4h-4z M6 14h4v4H6z M14 14h4v4h-4z' fill='none' stroke='white' stroke-width='2'/></svg>">
@@ -22,7 +25,7 @@
 <!-- sem zoom no celular: o iPhone ignora o meta, o script resolve -->
 <script src="../js/sem-zoom.js"></script>
 </head>
-<body class="passo-pagina">
+<body class="passo-pagina" data-acesso="conferindo">
 
 <header class="topo" data-rolou="sim">
   <div class="envolve">
@@ -31,13 +34,27 @@
       DumTech Hub
     </a>
     <nav>
-      <a href="../#montador">Montar kit</a>
-      <a href="./" aria-current="page">Passo a passo</a>
-      <a href="../guia/">Guia de instalação</a>
-      <a href="../baixar/">Baixar</a>
+      <a href="../#plano">Planos</a>
+      <a href="./" aria-current="page" data-so-cliente>Passo a passo</a>
+      <a href="../guia/" data-so-cliente>Guia de instalação</a>
+      <a href="../baixar/" data-so-cliente>Baixar</a>
     </nav>
   </div>
 </header>
+
+<p class="conferindo envolve" role="status">Conferindo o seu acesso…</p>
+
+<!-- quem nao e cliente: o convite (os videos sao de quem usa o programa) -->
+<section class="porta envolve" aria-labelledby="porta-titulo">
+  <p class="sobrenome">Área do cliente</p>
+  <h1 id="porta-titulo">Os tutoriais em vídeo são de quem usa o DumTech Hub</h1>
+  <p class="lede">Já é cliente? Abra o programa e clique em <b>Tutoriais em vídeo</b>: esta página abre já liberada para você.
+    Ainda não é? Teste grátis, sem cartão, e os vídeos vêm junto.</p>
+  <div class="porta-acoes">
+    <a class="botao botao-primario" href="../#plano">Conhecer os planos</a>
+    <a class="botao botao-fantasma" href="../#comecar">Testar grátis</a>
+  </div>
+</section>
 
 <main class="passo">
   <section class="passo-hero">

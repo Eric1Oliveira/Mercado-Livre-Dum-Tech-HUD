@@ -10,6 +10,7 @@
 import { diaLocal, diasEntre } from "./saude.js";
 
 export const TIPOS = {
+  aviso_mp:       { ordem: -1, urgente: true },
   confirmar:      { ordem: 0, urgente: true },
   cobranca:       { ordem: 1, urgente: true },
   pedido_loja:    { ordem: 2, urgente: true },
@@ -36,6 +37,9 @@ const ehMensal = (m) => m && (m.tipo === "assinatura" || m.tipo === "teste");
 /**
  * Monta a fila.
  *   pedidos       painel_assinatura_pedidos aguardando confirmação
+ *   automatica    cobrança pelo Mercado Pago ligada: o pedido esperando é só o
+ *                 cartão a caminho (o servidor confirma sozinho), não é tarefa sua
+ *   avisosMP      painel_mp_avisos (avisos do Mercado Pago que não deram certo)
  *   mensalidades  painel_mensalidades (só assinatura e teste)
  *   pedidosLoja   pedidos_abertos (o checkout antigo da loja)
  *   linhas        montarClientes (gestao.js): uso, retorno e quem é quem
@@ -43,13 +47,18 @@ const ehMensal = (m) => m && (m.tipo === "assinatura" || m.tipo === "teste");
  *   tentativas    chaves recusadas nas últimas 24h
  */
 export function montarFila({
-  pedidos = [], mensalidades = [], pedidosLoja = [], linhas = [], pendente = "", tentativas = 0,
+  pedidos = [], automatica = false, avisosMP = [], mensalidades = [], pedidosLoja = [], linhas = [], pendente = "",
+  tentativas = 0,
 } = {}, agora = new Date()) {
   const hoje = diaLocal(agora);
   const itens = [];
   const linhaDaLicenca = new Map(linhas.filter((l) => l.cliente?.licenca_id).map((l) => [l.cliente.licenca_id, l]));
 
-  for (const p of pedidos) {
+  if (avisosMP.length) {
+    itens.push({ tipo: "aviso_mp", chave: "aviso_mp", quantos: avisosMP.length, ultimo: avisosMP[0], nome: "" });
+  }
+
+  for (const p of automatica ? [] : pedidos) {
     itens.push({ tipo: "confirmar", chave: `confirmar:${p.id}`, nome: p.nome, quando: p.criado_em, pedido: p,
                  clienteId: p.cliente_id || linhaDaLicenca.get(p.licenca_id)?.id || null });
   }

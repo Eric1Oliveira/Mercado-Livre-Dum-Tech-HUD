@@ -69,9 +69,9 @@ export async function cupons(alvo) {
   const cabeca = el("div", { classe: "pagina-cabeca" }, [
     el("div", {}, [
       el("h1", { texto: "Cupons" }),
-      el("p", { texto: "Um código que libera um plano com preço e link próprios, normalmente um plano \"só por cupom\". " +
-                       "Vai no link do parceiro (?cupom=CODIGO) e se aplica sozinho. Lembrete: a InfinitePay cobra o valor " +
-                       "do link, então o desconto precisa de um link com o valor promocional." }),
+      el("p", { texto: "Um código que libera um plano com preço próprio, normalmente um plano \"só por cupom\". " +
+                       "Vai no link do parceiro (?cupom=CODIGO) e se aplica sozinho. O cartão é cobrado pelo preço do " +
+                       "plano do cupom, todo mês." }),
     ]),
     el("div", { classe: "ferramentas" }, [
       el("button", { classe: "botao botao-primario", texto: "Novo cupom", onclick: () => editarCupom(null, planos) }),

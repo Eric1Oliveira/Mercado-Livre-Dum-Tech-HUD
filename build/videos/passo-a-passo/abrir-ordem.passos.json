@@ -1,5 +1,5 @@
 {
- "duracao": 37.2,
+ "duracao": 37.3,
  "passos": [
   {
    "t": 2.8,
@@ -18,11 +18,11 @@
    "texto": "Adicione a peça como Material (sai do estoque na entrega)"
   },
   {
-   "t": 23.7,
+   "t": 23.8,
    "texto": "E o serviço"
   },
   {
-   "t": 31.6,
+   "t": 31.8,
    "texto": "Salve: a ordem entra na Bancada"
   }
  ]

@@ -5,21 +5,22 @@
 // que e o de sempre. Tudo entra na pagina como TEXTO (textContent): nada que
 // venha do banco vira codigo.
 //
-// Marcadores trocados na hora: {preco_base} {dias_teste} {computadores}
+// Marcadores trocados na hora: {preco_inicial} (o plano mais barato) {preco_base}
+// {dias_teste} {computadores}
 
 export const PADRAO = Object.freeze({
   hero: {
     rotulo: "Programa de gestão para Windows",
     titulo: "O balcão, o estoque e o caixa da sua empresa num programa só.",
     chamada: "O DumTech Hub roda no computador que você já tem e funciona mesmo sem internet. "
-           + "Comece pelo plano base e ligue só o que o seu negócio usa.",
-    nota: "Sem cartão. A chave chega no seu e-mail na hora. Plano base por {preco_base} por mês depois do teste.",
+           + "Escolha o plano do tamanho do seu negócio e faça o upgrade quando ele crescer.",
+    nota: "Sem cartão. A chave chega no seu e-mail na hora. Depois do teste, planos a partir de {preco_inicial} por mês.",
   },
   fatos: ["Funciona sem internet", "Cópia de segurança todo dia", "Comprovante com a sua marca", "Atendimento pelo WhatsApp"],
   base: {
-    rotulo: "Plano base",
+    rotulo: "O programa",
     titulo: "Tudo o que o balcão pede, desde o primeiro dia",
-    texto: "Vendas, Estoque e Financeiro já vêm juntos, e conversam entre si: a venda baixa o estoque e já entra no caixa, "
+    texto: "Vendas, Estoque e Financeiro conversam entre si: a venda baixa o estoque e já entra no caixa, "
          + "sem ninguém digitar duas vezes.",
   },
   modulos: {
@@ -37,8 +38,8 @@ export const PADRAO = Object.freeze({
   plano: {
     rotulo: "Quanto custa",
     titulo: "Um valor por mês, do tamanho do seu negócio",
-    texto: "Escolha um plano pronto ou monte o seu: você paga o plano base e liga só os adicionais que fazem sentido. "
-         + "Precisou de mais um depois? É só mudar o plano.",
+    texto: "Escolha o plano com os módulos que a sua rotina pede. Precisou de mais depois? É só fazer o upgrade: "
+         + "a chave continua a mesma e nada do que você lançou se perde.",
   },
   inclui: ["Atualizações sem custo extra", "Cópia de segurança todo dia", "Atendimento pelo WhatsApp", "Uso em {computadores}"],
   como: { rotulo: "Como começar", titulo: "Do cadastro ao balcão em poucos minutos" },
@@ -46,7 +47,7 @@ export const PADRAO = Object.freeze({
     { titulo: "Peça o seu teste", texto: "Só nome e e-mail. Não pedimos cartão." },
     { titulo: "A chave chega no e-mail", texto: "Junto com o link para baixar o programa para Windows 10 e 11." },
     { titulo: "Use tudo por {dias_teste} dias", texto: "Todos os módulos liberados. O que você lançar fica guardado no seu computador." },
-    { titulo: "Gostou? Assine", texto: "O pagamento é pela InfinitePay, todo mês. A chave continua a mesma." },
+    { titulo: "Gostou? Assine", texto: "No cartão, todo mês, pelo Mercado Pago. A chave continua a mesma." },
   ],
   comecar: { rotulo: "Comece agora", titulo: "Testar é grátis. Assinar leva um minuto." },
   duvidas: {
@@ -65,10 +66,12 @@ export const PADRAO = Object.freeze({
         resposta: "O plano vale para {computadores}. Precisa de mais? Fale com a gente pelo WhatsApp que a gente monta o plano certo para a sua loja." },
       { pergunta: "Onde ficam os meus dados?",
         resposta: "No seu computador. O programa faz uma cópia de segurança todo dia, para você não perder nada se o computador der problema." },
+      { pergunta: "Posso mudar de plano depois?",
+        resposta: "Pode, quando quiser. Dentro do programa, o botão Upgrade de plano abre esta página já sabendo quem você é: escolha o plano novo e assine. A chave continua a mesma e nada do que você lançou se perde." },
       { pergunta: "Como é o pagamento?",
-        resposta: "Pela InfinitePay, todo mês, na página de pagamento dela. Você escolhe a forma de pagar por lá." },
+        resposta: "No cartão de crédito, todo mês, pelo Mercado Pago, direto aqui no site. A cobrança acontece sozinha, você não precisa lembrar. Se está no teste, a primeira cobrança só vem quando ele terminar. Prefere Pix? Chame a gente no WhatsApp." },
       { pergunta: "Já comprei a licença vitalícia. Muda alguma coisa para mim?",
-        resposta: "Não muda nada. A sua licença continua valendo para sempre, sem mensalidade, e as atualizações continuam chegando normalmente. Quer mais um módulo? Chame a gente no WhatsApp." },
+        resposta: "Não muda nada. A sua licença continua valendo para sempre, sem mensalidade, e as atualizações continuam chegando normalmente. Qualquer dúvida, chame a gente no WhatsApp." },
     ],
   },
   contato: {
@@ -131,10 +134,13 @@ function mesclarObjeto(publicado, padrao, exigeTudo) {
   return saida;
 }
 
-/** Os marcadores: o valor de cada um, ja formatado. */
-export function valoresDosMarcadores({ precoBase, diasTeste, computadores }) {
+/** Os marcadores: o valor de cada um, ja formatado. {preco_inicial} = o plano mais barato a venda. */
+export function valoresDosMarcadores({ precoBase, diasTeste, computadores, planos = [] }) {
+  const reais = (valor) => Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const precos = (planos ?? []).map((p) => Number(p?.preco)).filter((v) => Number.isFinite(v) && v >= 0);
   return {
-    preco_base: Number(precoBase || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+    preco_base: reais(precoBase),
+    preco_inicial: reais(precos.length ? Math.min(...precos) : precoBase),
     dias_teste: String(diasTeste),
     computadores: `${computadores} ${Number(computadores) === 1 ? "computador" : "computadores"}`,
   };
@@ -147,7 +153,7 @@ export function valoresDosMarcadores({ precoBase, diasTeste, computadores }) {
 export function pedacos(texto, valores) {
   const saida = [];
   let resto = String(texto ?? "");
-  const marcador = /\{(preco_base|dias_teste|computadores)\}/;
+  const marcador = /\{(preco_inicial|preco_base|dias_teste|computadores)\}/;
   let achado;
   while ((achado = marcador.exec(resto))) {
     if (achado.index) saida.push({ texto: resto.slice(0, achado.index) });

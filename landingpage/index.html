@@ -6,7 +6,7 @@
 <!-- So scripts desta pasta; a pagina so conversa com o Supabase da DumTech (e com
      um servidor neste computador, em desenvolvimento). Um script injetado nao
      roda, e mesmo que rodasse nao teria para onde mandar dado. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://kpiyhhmtteojqxhhmcyr.supabase.co wss://kpiyhhmtteojqxhhmcyr.supabase.co http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-jd1zFYXtHKIjjzu_7HsZ55zNjq4USXDt' https://sdk.mercadopago.com https://*.mercadopago.com https://*.mercadopago.com.br https://*.mercadolibre.com https://*.mlstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.mlstatic.com; font-src https://fonts.gstatic.com https://*.mlstatic.com; img-src 'self' data: https://*.mlstatic.com https://*.mercadopago.com https://*.mercadopago.com.br https://*.mercadolibre.com; frame-src https://*.mercadopago.com https://*.mercadopago.com.br https://*.mercadolibre.com https://*.mercadolivre.com.br; connect-src 'self' https://kpiyhhmtteojqxhhmcyr.supabase.co wss://kpiyhhmtteojqxhhmcyr.supabase.co https://*.mercadopago.com https://*.mercadopago.com.br https://*.mercadolibre.com https://*.mercadolivre.com.br https://*.mlstatic.com http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- titulo e descricao: o publicar_site.ps1 grava aqui os textos publicados no painel
      (e o que o Google e a previa do WhatsApp leem) -->
@@ -22,7 +22,7 @@
      embutido em data: nao aparece na busca. Nao trocar estes enderecos a toa. -->
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="logo-dumtech.png" type="image/png" sizes="512x512">
-<meta name="description" content="Programa de gestão para Windows: vendas no balcão, estoque e financeiro num lugar só, funcionando até sem internet. Plano mensal a partir do plano base, com 7 dias grátis sem cartão.">
+<meta name="description" content="Programa de gestão para Windows: vendas no balcão, estoque e financeiro num lugar só, funcionando até sem internet. Planos mensais com teste grátis, sem cartão.">
 <!-- Dado para o Google, nao roda no navegador: o CSP acima nao o bloqueia. -->
 <script type="application/ld+json">
 {
@@ -42,7 +42,7 @@
 </head>
 <body>
 
-<a class="pular" href="#plano" data-mensal>Pular para o plano e o preço</a>
+<a class="pular" href="#plano" data-mensal>Pular para os planos</a>
 
 <!-- o painel abre a pagina com ?previa=1 e o rascunho guardado no navegador -->
 <div class="previa" id="previa" hidden role="status">
@@ -69,10 +69,11 @@
     </a>
     <nav class="topo-nav" aria-label="Seções da página">
       <a href="#base">O programa</a>
-      <a href="#plano" data-mensal>Plano e preço</a>
+      <a href="#plano" data-mensal>Planos</a>
       <a href="#como" data-mensal>Como começar</a>
       <a href="#duvidas">Dúvidas</a>
-      <a href="passo-a-passo/">Vídeos</a>
+      <!-- so para cliente (veio pelo Hub ou o navegador lembra): o passo a passo e de quem usa -->
+      <a href="passo-a-passo/" data-so-cliente hidden>Tutoriais em vídeo</a>
     </nav>
     <a class="botao botao-primario botao-topo" href="#comecar" data-modo="teste" data-mensal>Testar grátis</a>
   </div>
@@ -94,10 +95,10 @@
         <!-- visitante e cliente do plano mensal -->
         <div class="hero-acoes" id="hero-acoes">
           <a class="botao botao-primario botao-grande" href="#comecar" data-modo="teste">Testar <span data-dias-teste>7</span> dias grátis</a>
-          <a class="botao botao-claro botao-grande" href="#plano">Ver quanto custa</a>
+          <a class="botao botao-claro botao-grande" href="#plano">Ver os planos</a>
         </div>
         <p class="hero-nota" id="hero-nota" data-texto="hero.nota">
-          Sem cartão. A chave chega no seu e-mail na hora. Plano base por R$ 89,90 por mês depois do teste.
+          Sem cartão. A chave chega no seu e-mail na hora. Depois do teste, planos a partir de R$ 59,90 por mês.
         </p>
 
         <!-- quem chegou pelo Hub: preenchido pelo app.js -->
@@ -128,13 +129,13 @@
   <section class="secao" id="base" aria-labelledby="base-titulo">
     <div class="envolve">
       <div class="secao-cabeca">
-        <p class="rotulo" data-texto="base.rotulo">Plano base</p>
+        <p class="rotulo" data-texto="base.rotulo">O programa</p>
         <h2 id="base-titulo" data-texto="base.titulo">Tudo o que o balcão pede, desde o primeiro dia</h2>
-        <p data-texto="base.texto">Vendas, Estoque e Financeiro já vêm juntos, e conversam entre si: a venda baixa o estoque e já entra no caixa, sem ninguém digitar duas vezes.</p>
+        <p data-texto="base.texto">Vendas, Estoque e Financeiro conversam entre si: a venda baixa o estoque e já entra no caixa, sem ninguém digitar duas vezes.</p>
       </div>
 
       <div class="tour">
-        <div class="tour-abas" role="tablist" aria-label="Módulos do plano base">
+        <div class="tour-abas" role="tablist" aria-label="Os módulos do coração do programa">
           <button type="button" role="tab" id="aba-vendas" aria-controls="tour-tela" aria-selected="true"
                   data-imagem="img/balcao.png" style="--cor:#D8574F"
                   data-alt="Tela de vendas no balcão do DumTech Hub, com os itens da venda e o total para receber.">
@@ -166,80 +167,57 @@
     </div>
   </section>
 
-  <!-- ========================================================= o plano == -->
+  <!-- ======================================================== os planos == -->
+  <!-- Desde 27/11/2026 o site vende so plano (nada de modulo avulso). Os cartoes
+       vem do painel; as linhas batem de um cartao para o outro (subgrid). -->
   <section class="secao secao-plano" id="plano" aria-labelledby="plano-titulo" data-mensal>
     <div class="envolve">
-      <div class="secao-cabeca">
-        <p class="rotulo" data-texto="plano.rotulo">Quanto custa</p>
-        <h2 id="plano-titulo" data-texto="plano.titulo">Um valor por mês, do tamanho do seu negócio</h2>
-        <p data-texto="plano.texto">Escolha um plano pronto ou monte o seu: você paga o plano base e liga só os adicionais que fazem sentido. Precisou de mais um depois? É só mudar o plano.</p>
+      <div class="plano-cabeca">
+        <div class="secao-cabeca">
+          <p class="rotulo" data-texto="plano.rotulo">Quanto custa</p>
+          <h2 id="plano-titulo" data-texto="plano.titulo">Um valor por mês, do tamanho do seu negócio</h2>
+          <p data-texto="plano.texto">Escolha o plano com os módulos que a sua rotina pede. Precisou de mais depois? É só fazer o upgrade: a chave continua a mesma e nada do que você lançou se perde.</p>
+        </div>
+        <p class="plano-teste">
+          <b><span data-dias-teste>8</span> dias grátis</b>
+          <span>em qualquer plano, sem cartão e com todos os módulos liberados</span>
+        </p>
       </div>
 
-      <div class="plano">
-        <div class="plano-escolha">
-          <!-- os planos prontos do painel. Some quando nao ha nenhum -->
-          <div class="prontos" id="prontos" hidden>
-            <h3>Planos prontos</h3>
-            <div class="prontos-lista" id="prontos-lista" role="radiogroup" aria-label="Planos prontos"></div>
-            <p class="prontos-ou"><span>ou monte o seu</span></p>
-          </div>
+      <!-- o cupom aplicado: o plano que ele libera (normalmente fora da vitrine) -->
+      <div class="cupom-plano" id="cupom-plano" hidden></div>
 
-          <div class="base-cartao" id="base-cartao">
-            <div class="base-topo">
-              <div>
-                <h3>Plano base</h3>
-                <p id="base-nomes">Vendas, Estoque e Financeiro</p>
-              </div>
-              <p class="base-preco"><span data-preco="base">R$ 89,90</span><small>por mês</small></p>
-            </div>
-            <ul class="inclui" id="inclui" aria-label="O que vem em todo plano">
-              <li>Atualizações sem custo extra</li>
-              <li>Cópia de segurança todo dia</li>
-              <li>Atendimento pelo WhatsApp</li>
-              <li>Uso em 1 computador</li>
-            </ul>
-          </div>
+      <div class="planos" id="planos" aria-busy="true">
+        <!-- um cartao por plano, desenhado pelo app.js. Antes do servidor responder, tres esbocos -->
+        <div class="plano-esboco" aria-hidden="true"></div>
+        <div class="plano-esboco" aria-hidden="true"></div>
+        <div class="plano-esboco" aria-hidden="true"></div>
+      </div>
 
-          <div class="adicionais">
-            <div class="adicionais-cabeca">
-              <h3>Adicionais</h3>
-              <p>Some ao plano base só o que você usa</p>
-            </div>
-            <div id="adicionais-lista" class="adicionais-lista">
-              <!-- um botao por adicional a venda, desenhado pelo app.js com o preco de cada um -->
-            </div>
-          </div>
+      <div class="planos-rodape">
+        <p class="rotulo-miudo">Em todo plano</p>
+        <div class="cupom-desconto" id="cupom-desconto">
+          <button type="button" class="link-discreto" id="cupom-abrir">Tem cupom de desconto?</button>
+          <form class="cupom-campo" id="cupom-form" hidden novalidate>
+            <input id="cupom-codigo" type="text" maxlength="32" autocomplete="off" spellcheck="false"
+                   placeholder="Ex.: PARCEIRO10" aria-label="Código do cupom">
+            <button type="submit" class="botao botao-claro">Aplicar</button>
+          </form>
+          <p class="cupom-aviso" id="cupom-aviso" role="status"></p>
         </div>
+        <ul class="inclui" id="inclui" aria-label="O que vem em todo plano">
+          <li>Atualizações sem custo extra</li>
+          <li>Cópia de segurança todo dia</li>
+          <li>Atendimento pelo WhatsApp</li>
+          <li>Uso em 1 computador</li>
+        </ul>
+      </div>
 
-        <!-- O cupom: o preco e uma soma de linhas, como no balcao -->
-        <div class="plano-cupom">
-          <!-- a sombra fica no envoltorio: no proprio papel, o recorte serrilhado a cortaria -->
-          <div class="cupom-sombra">
-          <div class="cupom" aria-live="polite" aria-atomic="false">
-            <p class="cupom-cabeca">DUMTECH HUB<br><span>plano mensal</span></p>
-            <hr>
-            <ol class="cupom-linhas" id="cupom-linhas"></ol>
-            <hr>
-            <p class="cupom-promo" id="cupom-promo" hidden></p>
-            <p class="cupom-total"><span>TOTAL POR MÊS</span><b id="cupom-total">R$ 89,90</b></p>
-            <hr>
-            <p class="cupom-rodape">Primeiros <span data-dias-teste>7</span> dias: R$ 0,00<br>Sem cartão para testar</p>
-          </div>
-          </div>
-          <div class="cupom-acoes">
-            <a class="botao botao-primario botao-grande" href="#comecar" data-modo="teste">Testar <span data-dias-teste>7</span> dias grátis</a>
-            <a class="botao botao-claro botao-grande" href="#comecar" data-modo="assinar" id="assinar-plano">Assinar este plano</a>
-          </div>
-          <div class="cupom-desconto" id="cupom-desconto">
-            <button type="button" class="link-discreto" id="cupom-abrir">Tem cupom de desconto?</button>
-            <form class="cupom-campo" id="cupom-form" hidden novalidate>
-              <input id="cupom-codigo" type="text" maxlength="32" autocomplete="off" spellcheck="false"
-                     placeholder="Ex.: PARCEIRO10" aria-label="Código do cupom">
-              <button type="submit" class="botao botao-claro">Aplicar</button>
-            </form>
-            <p class="cupom-aviso" id="cupom-aviso" role="status"></p>
-          </div>
-        </div>
+      <div class="modulos-guia">
+        <p class="rotulo-miudo">O que cada módulo faz</p>
+        <dl class="modulos-lista" id="modulos-lista">
+          <!-- um item por modulo que algum plano tem, com a frase de Textos do site -->
+        </dl>
       </div>
     </div>
   </section>
@@ -255,7 +233,7 @@
         <li><h3>Peça o seu teste</h3><p>Só nome e e-mail. Não pedimos cartão.</p></li>
         <li><h3>A chave chega no e-mail</h3><p>Junto com o link para baixar o programa para Windows 10 e 11.</p></li>
         <li><h3>Use tudo por 7 dias</h3><p>Todos os módulos liberados. O que você lançar fica guardado no seu computador.</p></li>
-        <li><h3>Gostou? Assine</h3><p>O pagamento é pela InfinitePay, todo mês. A chave continua a mesma.</p></li>
+        <li><h3>Gostou? Assine</h3><p>No cartão, todo mês, pelo Mercado Pago. A chave continua a mesma.</p></li>
       </ol>
     </div>
   </section>
@@ -274,9 +252,23 @@
           A chave e o link para baixar o programa chegam no seu e-mail em instantes. Durante o teste você usa todos os módulos.
         </p>
         <p class="comecar-explica" id="explica-assinar" hidden>
-          Você continua para a página de pagamento da InfinitePay. A chave chega no seu e-mail e você já pode usar o programa enquanto a gente confirma o pagamento.
+          Na próxima etapa você coloca o cartão aqui mesmo, com a segurança do Mercado Pago. A chave chega no seu e-mail e, se você está no teste, a primeira cobrança só acontece quando ele terminar.
         </p>
-        <p class="resumo-plano" id="resumo-plano" hidden></p>
+        <!-- O cupom de balcao: o resumo do que a pessoa esta pedindo, como o
+             comprovante que sai no balcao. Teste: tudo por R$ 0,00. Assinar: o plano. -->
+        <div class="cupom-sombra">
+          <div class="cupom" aria-live="polite" aria-atomic="false">
+            <p class="cupom-cabeca">DUMTECH HUB<br><span id="cupom-tipo">teste grátis</span></p>
+            <hr>
+            <ol class="cupom-linhas" id="cupom-linhas"></ol>
+            <hr>
+            <p class="cupom-promo" id="cupom-promo" hidden></p>
+            <p class="cupom-total"><span id="cupom-total-rotulo">TOTAL HOJE</span><b id="cupom-total">R$ 0,00</b></p>
+            <hr>
+            <p class="cupom-rodape" id="cupom-rodape">Sem cartão para testar</p>
+          </div>
+        </div>
+        <p class="cupom-mudar" id="cupom-mudar" hidden><a href="#plano">Trocar de plano</a></p>
       </div>
 
       <div class="comecar-caixa">
@@ -304,6 +296,12 @@
         <div class="pronto" id="pronto" hidden tabindex="-1">
           <p class="pronto-titulo" id="pronto-titulo">Pronto! Confira o seu e-mail.</p>
           <p id="pronto-texto"></p>
+          <div class="cartao-etapa" id="cartao-etapa" hidden>
+            <p class="cartao-resumo" id="cartao-resumo"></p>
+            <div id="cartao-brick"></div>
+            <p class="aviso-form" id="cartao-aviso" role="alert"></p>
+            <p class="letra-miuda">Pagamento processado pelo Mercado Pago. O seu cartão não passa pela DumTech.</p>
+          </div>
           <div class="pronto-acoes" id="pronto-acoes"></div>
         </div>
       </div>
@@ -342,9 +340,7 @@
   <div class="envolve rodape-linha">
     <span>DumTech · programa de gestão para quem atende no balcão</span>
     <nav aria-label="Links do rodapé">
-      <a href="baixar/">Baixar</a>
-      <a href="guia/">Guia de instalação</a>
-      <a href="passo-a-passo/">Vídeos</a>
+      <a href="passo-a-passo/" data-so-cliente hidden>Tutoriais em vídeo</a>
       <a href="termos.html">Termos</a>
       <a href="privacidade.html">Privacidade</a>
       <a href="https://wa.me/5511978042160" rel="noopener" data-whatsapp="" id="rodape-whatsapp">WhatsApp (11) 97804-2160</a>

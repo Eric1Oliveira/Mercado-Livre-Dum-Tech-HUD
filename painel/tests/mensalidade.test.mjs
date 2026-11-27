@@ -6,8 +6,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  chaveCombinacao, descreverEvento, linkDoCupom, mudancasDaFicha, problemaDoAviso, problemaDoCupom,
-  problemaDoPlano, situacaoDoAviso, todasAsCombinacoes, totalDaCombinacao,
+  camposDaSituacao, chaveCombinacao, conferirVitrine, dataDaqui, descontoDaPromo, descreverEvento, linkDoCupom,
+  linhasDaVitrine, moverNaVitrine, mudancasDaFicha, numerosDosPlanos, ordenarPlanos, posicaoNaVitrine, precoComDesconto,
+  precoVigente, problemaDoAviso,
+  problemaDoCupom, problemaDoPlano, promoVigente, situacaoDoAviso, situacaoDoPlano, todasAsCombinacoes,
+  totalDaCombinacao,
 } from "../js/mensalidade.js";
 
 const sem = (texto) => String(texto).replace(/ /g, " ");
@@ -68,7 +71,7 @@ test("o plano pronto e conferido antes de salvar", () => {
   assert.match(problemaDoPlano({ ...bom, nome: " " }), /nome/);
   assert.match(problemaDoPlano({ ...bom, modulos: [] }), /módulo/);
   assert.match(problemaDoPlano({ ...bom, preco: -1 }), /preço/);
-  assert.match(problemaDoPlano({ ...bom, link: "http://x" }), /https/);
+  assert.equal(problemaDoPlano({ ...bom, link: "" }), "", "o cartao dispensa link");
   assert.match(problemaDoPlano({ ...bom, promo_preco: 59.9 }), /até quando/);
   assert.match(problemaDoPlano({ ...bom, promo_preco: 99.9, promo_ate: "2026-12-01" }), /menor/);
 });
@@ -90,4 +93,105 @@ test("cupom: codigo, plano e o link pronto do parceiro", () => {
   assert.match(problemaDoCupom({ codigo: "a", plano_id: "x" }), /código/);
   assert.match(problemaDoCupom({ codigo: "PARCEIRO10", plano_id: "" }), /plano/);
   assert.equal(linkDoCupom("https://dumtechsolution.com/", "parceiro10"), "https://dumtechsolution.com/?cupom=PARCEIRO10#plano");
+});
+
+// ------------------------------------------------------- a vitrine (Planos) --
+const START = { id: "s", nome: "Start", modulos: ["VENDAS", "ESTOQUE", "FINANCEIRO", "CLIENTES"], preco: 59.9,
+                ativo: true, visivel: true, destaque: false, ordem: 1, criado_em: "2026-11-20", descricao: "Para começar" };
+const PRO = { id: "p", nome: "Professional", modulos: [...START.modulos, "ORCAMENTOS", "AGENDA"], preco: 119.9,
+              ativo: true, visivel: true, destaque: true, ordem: 2, criado_em: "2026-11-20", descricao: "Para crescer" };
+const ENT = { id: "e", nome: "Enterprise", modulos: [...PRO.modulos, "ORDENS"], preco: 199.9,
+              ativo: true, visivel: true, destaque: false, ordem: 3, criado_em: "2026-11-20", descricao: "Completo" };
+const MODULOS = ["VENDAS", "ESTOQUE", "FINANCEIRO", "CLIENTES", "ORCAMENTOS", "ORDENS", "AGENDA"]
+  .map((codigo) => ({ codigo, papel: "adicional" }));
+
+test("vitrine: os dois interruptores viram um estado so, e voltam", () => {
+  assert.equal(situacaoDoPlano(START), "site");
+  assert.equal(situacaoDoPlano({ ...START, visivel: false }), "cupom");
+  assert.equal(situacaoDoPlano({ ...START, ativo: false }), "desligado");
+  assert.deepEqual(camposDaSituacao("site"), { ativo: true, visivel: true });
+  assert.deepEqual(camposDaSituacao("cupom"), { ativo: true, visivel: false });
+  assert.deepEqual(camposDaSituacao("desligado"), { ativo: false }, "desligar guarda o visivel");
+});
+
+test("vitrine: mover renumera 1, 2, 3 e manda so o que mudou", () => {
+  const empate = { ...ENT, ordem: 1, criado_em: "2026-11-21" };
+  assert.deepEqual(ordenarPlanos([PRO, empate, START]).map((p) => p.id), ["s", "e", "p"], "empate: quem veio antes");
+  assert.deepEqual(moverNaVitrine([START, PRO, ENT], "e", -1), [{ id: "p", ordem: 3 }, { id: "e", ordem: 2 }]
+    .sort((a, b) => a.ordem - b.ordem));
+  assert.deepEqual(moverNaVitrine([START, PRO, ENT], "s", -1), [], "o primeiro nao sobe");
+  assert.deepEqual(moverNaVitrine([START, PRO, ENT], "e", 1), [], "o ultimo nao desce");
+  const cupom = { ...ENT, id: "c", visivel: false, ordem: 0 };
+  assert.deepEqual(moverNaVitrine([START, PRO, cupom], "p", -1), [{ id: "p", ordem: 1 }, { id: "s", ordem: 2 }],
+    "plano so de cupom nao entra na conta");
+});
+
+test("promocao: vigente, o preco de hoje e o desconto que termina em ,90", () => {
+  const promo = { ...PRO, promo_preco: 95.9, promo_ate: "2026-11-30" };
+  assert.ok(promoVigente(promo, "2026-11-27"));
+  assert.ok(!promoVigente(promo, "2026-12-01"));
+  assert.equal(precoVigente(promo, "2026-11-27"), 95.9);
+  assert.equal(precoVigente(promo, "2026-12-01"), 119.9);
+  assert.equal(descontoDaPromo(119.9, 95.9), 20);
+  assert.equal(descontoDaPromo(119.9, null), 0);
+  assert.equal(precoComDesconto(119.9, 20), 95.9);
+  assert.equal(precoComDesconto(59.9, 10), 53.9);
+  assert.equal(precoComDesconto(199.9, 15), 169.9);
+  assert.equal(precoComDesconto(10, 5), 9.5, "preco pequeno: o ,90 daria desconto demais");
+  assert.ok(precoComDesconto(59.9, 10) <= 59.9 * 0.9, "nunca menos desconto que o prometido");
+});
+
+test("promocao: os atalhos de data", () => {
+  assert.equal(dataDaqui("2026-11-27", { fimDoMes: true }), "2026-11-30");
+  assert.equal(dataDaqui("2026-12-15", { fimDoMes: true }), "2026-12-31");
+  assert.equal(dataDaqui("2026-02-10", { fimDoMes: true }), "2026-02-28");
+  assert.equal(dataDaqui("2026-11-27", { dias: 7 }), "2026-12-04");
+  assert.equal(dataDaqui("2026-12-30", { dias: 3 }), "2027-01-02");
+});
+
+test("os numeros de cada plano: quem paga e quanto entra (so consulta nao conta)", () => {
+  const numeros = numerosDosPlanos([
+    { plano_id: "p", tipo: "assinatura", situacao: "em_dia", valor: 119.9 },
+    { plano_id: "p", tipo: "assinatura", situacao: "pendente", valor: 99.9 },
+    { plano_id: "p", tipo: "assinatura", situacao: "consulta", valor: 119.9 },
+    { plano_id: "p", tipo: "teste", situacao: "teste", valor: 119.9 },
+    { plano_id: null, tipo: "assinatura", situacao: "em_dia", valor: 39.8 },
+  ]);
+  assert.deepEqual(numeros.get("p"), { assinantes: 2, receita: 219.8 });
+  assert.equal(numeros.get("s"), undefined);
+});
+
+test("conferir a vitrine: tudo certo nao avisa nada", () => {
+  assert.deepEqual(conferirVitrine([START, PRO, ENT], MODULOS, "2026-11-27"), []);
+});
+
+test("conferir a vitrine: o que o cliente veria de estranho", () => {
+  const textos = (planos, modulos = MODULOS) => conferirVitrine(planos, modulos, "2026-11-27").map((a) => sem(a.texto));
+  assert.match(conferirVitrine([], MODULOS)[0].texto, /Nenhum plano no site/);
+  assert.equal(conferirVitrine([], MODULOS)[0].tom, "ruim");
+  assert.ok(textos([START, { ...PRO, destaque: false }, ENT]).some((t) => /Nenhum plano recomendado/.test(t)));
+  assert.ok(textos([START, PRO, { ...ENT, destaque: true }]).some((t) => /2 planos com o selo/.test(t)));
+  assert.ok(textos([START, PRO, { ...ENT, preco: 99.9 }]).some((t) => t === "Enterprise tem tudo do Professional e mais, mas custa menos."));
+  assert.ok(textos([START, PRO, { ...ENT, modulos: PRO.modulos }]).some((t) => /Professional e Enterprise têm os mesmos módulos/.test(t)));
+  assert.ok(textos([START, PRO]).some((t) => /Ordem de Serviço não está em nenhum plano/.test(t)));
+  assert.ok(textos([START, PRO, { ...ENT, promo_preco: 149.9, promo_ate: "2026-11-20" }])
+    .some((t) => /promoção do Enterprise acabou em 20\/11\/2026/.test(t)));
+  assert.ok(textos([START, PRO, { ...ENT, promo_preco: 149.9, promo_ate: "2026-11-29" }])
+    .some((t) => /promoção do Enterprise acaba em/.test(t)));
+  assert.ok(textos([START, PRO, { ...ENT, descricao: " " }]).some((t) => /Enterprise sem a frase/.test(t)));
+  // plano desligado ou so de cupom nao entra na escada nem nos modulos vendidos
+  assert.deepEqual(textos([START, PRO, ENT, { ...ENT, id: "x", nome: "Velho", ativo: false, preco: 1 }]), []);
+});
+
+test("vitrine: por um plano numa posicao abre a vaga e manda so o que mudou", () => {
+  assert.deepEqual(posicaoNaVitrine([START, PRO, ENT], "e", 1), [{ id: "s", ordem: 2 }, { id: "p", ordem: 3 }]);
+  assert.deepEqual(posicaoNaVitrine([START, PRO, ENT], "novo", 2), [{ id: "p", ordem: 3 }, { id: "e", ordem: 4 }]);
+  assert.deepEqual(posicaoNaVitrine([START, PRO, ENT], "p", 2), [], "ja estava ali");
+  assert.deepEqual(posicaoNaVitrine([START, PRO, ENT], "novo", 99), [], "depois do ultimo");
+});
+
+test("a previa do editor desenha as linhas na ordem do site (a escada)", () => {
+  assert.deepEqual(linhasDaVitrine([START, PRO, ENT]),
+    ["VENDAS", "ESTOQUE", "FINANCEIRO", "CLIENTES", "ORCAMENTOS", "AGENDA", "ORDENS"]);
+  assert.deepEqual(linhasDaVitrine([]), []);
 });

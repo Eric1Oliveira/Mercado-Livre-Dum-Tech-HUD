@@ -4,7 +4,10 @@
 //                                            pedido de assinatura (a chave vai por e-mail)
 //   POST /functions/v1/mensalidade/admin     o painel, com o token do administrador:
 //                                            confirmar, descartar, falhou, em_dia,
-//                                            cancelou, estender
+//                                            cancelou, estender, ajustar, mp_status
+//   POST /functions/v1/mensalidade/assinar   o site: o token do cartao (Card Payment Brick)
+//   POST /functions/v1/mensalidade/mp        o aviso do Mercado Pago (webhook, com x-signature)
+//   POST /functions/v1/mensalidade/rotina    uma vez por dia (pg_cron), com x-dumtech-rotina
 //
 // A rota admin nao confia em nada: chama o banco COM O TOKEN de quem chamou, e
 // o banco (dumtech_painel_portao) decide se e admin com 2 fatores.
@@ -15,21 +18,25 @@
 //   DUMTECH_SITE_URL          padrao https://dumtechsolution.com
 //   DUMTECH_WHATSAPP          padrao 5511978042160
 //   DUMTECH_PAINEL_ORIGEM     opcional: restringe quem chama a rota admin (CORS)
+//   MP_ACCESS_TOKEN           o Access Token do Mercado Pago (TEST-... no sandbox)
+//   MP_WEBHOOK_SECRET         a assinatura secreta dos Webhooks do Mercado Pago
+//   DUMTECH_ROTINA_SEGREDO    o segredo que o agendamento diario manda
 //   SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY ja vem de fabrica
 //
 // PUBLICAR: npx supabase functions deploy mensalidade --no-verify-jwt --use-api
-//   (sem verificacao de JWT: o site chama sem login)
+//   (sem verificacao de JWT: o site e o Mercado Pago chamam sem login)
 
 import { type Correio, configurado, enviar } from "../enviar-chave/correio.ts";
 import { cabecalhosCors } from "../enviar-chave/nucleo.ts";
 import { ipDoVisitante } from "../licenca-assinada/nucleo.ts";
-import { type Ambiente, type RpcDoChamador, admin, cadastro, rotaDe } from "./nucleo.ts";
+import { type Ambiente, type RpcDoChamador, admin, assinar, aviso, cadastro, rotaDe, rotina } from "./nucleo.ts";
 
 const URL_PROJETO = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SITE = (Deno.env.get("DUMTECH_SITE_URL") ?? "https://dumtechsolution.com").replace(/\/+$/, "");
 const PAINEL = Deno.env.get("DUMTECH_PAINEL_ORIGEM") ?? "*";
+const MP_TOKEN = (Deno.env.get("MP_ACCESS_TOKEN") ?? "").trim();
 
 const CORREIO: Correio = {
   brevo: Deno.env.get("BREVO_API_KEY") ?? "",
@@ -42,6 +49,9 @@ const ambiente: Ambiente = {
   site: SITE,
   whatsapp: (Deno.env.get("DUMTECH_WHATSAPP") ?? "5511978042160").replace(/\D/g, ""),
   enviarEmail: configurado(CORREIO) ? (carta) => enviar(CORREIO, carta) : undefined,
+  mp: MP_TOKEN ? { token: MP_TOKEN, buscar: (url, init) => fetch(url, init) } : undefined,
+  segredoWebhook: (Deno.env.get("MP_WEBHOOK_SECRET") ?? "").trim() || undefined,
+  segredoRotina: (Deno.env.get("DUMTECH_ROTINA_SEGREDO") ?? "").trim() || undefined,
   rpc: async (funcao, parametros) => {
     const resposta = await fetch(`${URL_PROJETO}/rest/v1/rpc/${funcao}`, {
       method: "POST",
@@ -102,6 +112,19 @@ Deno.serve(async (pedido) => {
   try {
     if (rota === "cadastro") {
       const r = await cadastro(ambiente, corpo, ipDoVisitante(pedido.headers));
+      return responder(r.status, r.corpo);
+    }
+    if (rota === "assinar") {
+      const r = await assinar(ambiente, corpo);
+      return responder(r.status, r.corpo);
+    }
+    if (rota === "mp") {
+      const r = await aviso(ambiente, new URL(pedido.url).searchParams,
+        { assinatura: pedido.headers.get("x-signature"), pedido: pedido.headers.get("x-request-id") }, corpo);
+      return responder(r.status, r.corpo);
+    }
+    if (rota === "rotina") {
+      const r = await rotina(ambiente, pedido.headers.get("x-dumtech-rotina") ?? "");
       return responder(r.status, r.corpo);
     }
     const autorizacao = pedido.headers.get("authorization") ?? "";

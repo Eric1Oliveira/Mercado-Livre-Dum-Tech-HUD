@@ -1,5 +1,5 @@
 {
- "duracao": 27.1,
+ "duracao": 28.5,
  "passos": [
   {
    "t": 2.8,
@@ -10,23 +10,23 @@
    "texto": "Na aba Online fica o seu link de agendamento"
   },
   {
-   "t": 7.3,
+   "t": 7.4,
    "texto": "Clique em Criar meu link: ele já nasce pronto para usar"
   },
   {
-   "t": 10.5,
+   "t": 10.6,
    "texto": "Copie o link e mande no WhatsApp ou ponha na bio do Instagram"
   },
   {
-   "t": 14.6,
-   "texto": "Em Serviços e Horário de atendimento você escolhe o que aparece"
+   "t": 14.7,
+   "texto": "Em Horário de atendimento você escolhe os dias; os serviços ficam na aba Serviços"
   },
   {
-   "t": 17.4,
+   "t": 19.0,
    "texto": "Quando o cliente marca pelo celular, o Hub avisa na hora"
   },
   {
-   "t": 20.6,
+   "t": 22.2,
    "texto": "E o horário já está na grade, com o WhatsApp do cliente"
   }
  ]

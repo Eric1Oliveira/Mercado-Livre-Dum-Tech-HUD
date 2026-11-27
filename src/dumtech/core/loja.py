@@ -1,7 +1,8 @@
 """O caminho do Hub para a loja DumTech (a pagina de vendas).
 
-O botao "Adquirir novo produto" abre o navegador. Para a pagina ja saber quem
-chegou, o Hub pede ao servidor um **codigo de 15 minutos** e o leva na URL:
+O botao "Upgrade de plano" (ate a 1.13, "Adquirir novo produto") abre o
+navegador. Para a pagina ja saber quem chegou, o Hub pede ao servidor um
+**codigo de 15 minutos** e o leva na URL:
 
     https://.../comprar?t=8f14e45fceea167a5a36dedd4bea2543
 
@@ -40,6 +41,11 @@ URL_PADRAO = "https://dumtechsolution.com"
 #: onde o cliente pede ajuda e le o passo a passo (tela Sobre do Hub)
 WHATSAPP_SUPORTE = "5511978042160"
 URL_GUIA = "https://dumtechsolution.com/guia/"
+
+#: os tutoriais em video (desde a 1.14): a pagina so abre para cliente, entao
+#: o Hub leva o mesmo codigo de 15 minutos do "Upgrade de plano"
+#: (landingpage/passo-a-passo/acesso.js confere e lembra de quem e)
+CAMINHO_TUTORIAIS = "passo-a-passo/"
 
 #: permite apontar para outro endereco sem recompilar (homologacao, testes)
 ENV_URL = "DUMTECH_URL_LOJA"
@@ -154,6 +160,19 @@ def url_compra(token: str = "", produtos: tuple[str, ...] = (), marcar: tuple[st
     return f"{base}?{urlencode(parametros)}"
 
 
+def url_tutoriais(token: str = "") -> str:
+    """A pagina dos tutoriais em video, com o codigo que prova que e cliente.
+
+    Sem codigo (sem internet, servidor fora) ela abre do mesmo jeito: quem o
+    navegador ja conhece entra, e quem nao conhece ve o convite para os planos.
+    """
+    base = url_base()
+    if not base:
+        return ""
+    endereco = f"{base}/{CAMINHO_TUTORIAIS}"
+    return f"{endereco}?{urlencode({'t': token})}" if token else endereco
+
+
 def e_da_loja(link: str) -> bool:
     """Este endereco e a NOSSA loja?
 
@@ -245,6 +264,10 @@ class LojaService:
         if licenca is not None and getattr(licenca, "ativa", False) and licenca.key:
             produtos = tuple(licenca.entitlements)
         return url_compra(self._token_de(licenca, nome, email), produtos, marcar)
+
+    def link_tutoriais(self, licenca=None, nome: str = "", email: str = "") -> str:
+        """Os tutoriais em video, ja liberados: a pagina so abre para cliente."""
+        return url_tutoriais(self._token_de(licenca, nome, email))
 
     def _token_de(self, licenca=None, nome: str = "", email: str = "") -> str:
         """Quem tem licenca se identifica por ela; quem nao tem, pelo e-mail."""

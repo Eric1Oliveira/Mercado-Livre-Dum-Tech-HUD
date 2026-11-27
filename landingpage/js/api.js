@@ -182,6 +182,23 @@ export async function cadastrar({ nome, email, whatsapp, adicionais, assinar, pl
   }
 }
 
+/**
+ * O token do cartao (Card Payment Brick) vira assinatura no Mercado Pago.
+ * { ok, inicio } ou { ok:false, erro, mensagem }; null = sem conexao.
+ */
+export async function assinarComCartao({ pedido, segredo, token }) {
+  try {
+    const resposta = await fetch(`${enderecoDasFuncoes(CONFIG.SUPABASE_URL)}/mensalidade/assinar`, {
+      method: "POST",
+      headers: { apikey: CONFIG.SUPABASE_ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ pedido, segredo, token }),
+    });
+    return await resposta.json().catch(() => ({ ok: false }));
+  } catch {
+    return null;
+  }
+}
+
 /** Confere um cupom da mensalidade: { ok, codigo, descricao, plano } ou { ok:false, mensagem }. */
 export async function conferirCupomMensal(codigo) {
   try {

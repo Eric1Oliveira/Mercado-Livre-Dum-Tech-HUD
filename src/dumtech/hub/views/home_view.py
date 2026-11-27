@@ -63,8 +63,10 @@ class HomeView(QWidget):
     abrir_backup = Signal()
     #: o cabecalho oferece a busca (a mesma do Ctrl+K)
     buscar = Signal()
-    #: o cliente quer conhecer/comprar outro modulo (o Hub abre a loja)
+    #: "Upgrade de plano": o Hub abre os planos ja sabendo quem e o cliente
     adquirir = Signal()
+    #: "Tutoriais em video": o passo a passo do site, ja liberado para o cliente
+    tutoriais = Signal()
     #: o link de um anuncio (pop-up) foi clicado
     abrir_link = Signal(str)
     #: "Baixar agora" na faixa de versao nova
@@ -152,7 +154,7 @@ class HomeView(QWidget):
         botao.setMinimumHeight(40)
         botao.clicked.connect(self.ativar_licenca.emit)
         # quem ainda nao comprou precisa de uma saida daqui que nao seja a chave
-        conhecer = Button("Conhecer os módulos", "cart", "ghost")
+        conhecer = Button("Conhecer os planos", "cart", "ghost")
         conhecer.setMinimumHeight(40)
         conhecer.clicked.connect(self.adquirir.emit)
         caixa = QHBoxLayout()
@@ -451,13 +453,22 @@ class HomeView(QWidget):
         self.coluna.addWidget(card)
 
     # ------------------------------------------------------------------ ofertas
-    def _botao_adquirir(self, variante: str = "ghost") -> Button | None:
-        if not self._e_dono():
-            return None
-        botao = Button("Adquirir novo produto", "cart", variante)
-        botao.setToolTip("Abre a loja DumTech no navegador")
-        botao.clicked.connect(self.adquirir.emit)
-        return botao
+    def _atalhos_da_secao(self) -> QWidget:
+        """Os atalhos do titulo: tutoriais em video (para todos) e upgrade (so o dono assina)."""
+        caixa = QWidget()
+        linha = QHBoxLayout(caixa)
+        linha.setContentsMargins(0, 0, 0, 0)
+        linha.setSpacing(Space.xs)
+        tutoriais = Button("Tutoriais em vídeo", "play", "ghost")
+        tutoriais.setToolTip("Abre no navegador os vídeos de como fazer cada coisa no programa")
+        tutoriais.clicked.connect(self.tutoriais.emit)
+        linha.addWidget(tutoriais)
+        if self._e_dono():
+            upgrade = Button("Upgrade de plano", "arrow-up-right", "ghost")
+            upgrade.setToolTip("Abre os planos DumTech no navegador, já sabendo quem você é")
+            upgrade.clicked.connect(self.adquirir.emit)
+            linha.addWidget(upgrade)
+        return caixa
 
     def _secao_catalogo(self, disponiveis: list[AppEntry]) -> None:
         # Agrupar por categoria so ajuda quando ha catalogo suficiente para
@@ -467,12 +478,12 @@ class HomeView(QWidget):
             for indice, (categoria, entradas) in enumerate(self._por_categoria(disponiveis)):
                 self.coluna.addLayout(self._titulo_de_secao(
                     categoria, len(entradas),
-                    self._botao_adquirir() if indice == 0 else None,
+                    self._atalhos_da_secao() if indice == 0 else None,
                 ))
                 self.coluna.addWidget(self._grade(entradas))
         else:
             self.coluna.addLayout(self._titulo_de_secao(
-                "Seus sistemas", len(disponiveis), self._botao_adquirir()
+                "Seus sistemas", len(disponiveis), self._atalhos_da_secao()
             ))
             self.coluna.addWidget(self._grade(sorted(
                 disponiveis, key=lambda e: e.manifest.short_name.lower()

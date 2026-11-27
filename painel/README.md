@@ -83,9 +83,9 @@ Assinantes, Testes grátis, Celulares, Uso e Acessos entraram na ficha ou virara
 | Tela | O que mostra | O que dá para fazer |
 |---|---|---|
 | **Hoje** | a fila do que precisa de você (assinatura para confirmar, pagamento a confirmar ou só consulta, teste acabando ou que terminou, quem não instalou, assinante que parou de usar, quem cancelou, retorno combinado, pedido antigo da loja, versão do Hub para lançar, chaves recusadas demais) e os números do mês (receita, assinantes, testando, online agora); embaixo, o que aconteceu por último | resolver ali: **Confirmar assinatura**, **Descartar**, **Pagamento em dia**, **+7 dias**, WhatsApp com o recado pronto (sempre gentil); clicar abre a ficha. O selo vermelho conta o que não pode esperar |
-| **Clientes** | todo mundo numa lista: plano e situação da mensalidade (vitalício aparece só como "Vitalícia"), os sete módulos, uso em 30 dias e conexão | busca; atalhos (Assinantes, Testando, Vitalícios, Sem licença, Pedem atenção, Online agora); **Filtros** finos (mensalidade, versão, módulo, licença, uso, validade, canal, etiqueta, retorno...); etiquetar vários; **exportar** CSV |
+| **Clientes** | todo mundo numa lista: plano e situação da mensalidade (vitalício aparece só como "Vitalícia"), os sete módulos, uso em 30 dias e conexão | **Novo cliente** (venda fora do site: cadastra e gera a chave); busca; atalhos (Assinantes, Testando, Vitalícios, Sem licença, Pedem atenção, Online agora); **Filtros** finos (mensalidade, versão, módulo, licença, uso, validade, canal, etiqueta, retorno...); etiquetar vários; **exportar** CSV |
 | **Ficha** (gaveta) | uma só para todos: no topo quem é e como está (situação, valor, contato, chave, computadores); depois **Assinatura** (assinante e teste) ou **Módulos** (vitalício), acompanhamento, uso, computadores, Hub e atualização, contas, celular, o que oferecer, linha do tempo com o histórico da assinatura e os pedidos antigos | assinatura: ativar, +7 dias, falhou, em dia, encerrar, reabrir, mudar plano/valor/computadores/datas (com "avisar por e-mail"); vitalício: liberar ou tirar módulo, teste grátis de módulo, computadores; para todos: WhatsApp, enviar chave, editar dados, liberar vaga, atualizar só ele, desconectar celular, suspender, cancelar, excluir |
-| **Planos** | Planos e preços (a base, cada adicional, os planos prontos, o link de cada combinação, teste e carência) · Cupons | editar tudo o que o site cobra; criar cupom de parceiro |
+| **Planos** | Planos e preços: a vitrine do site (os planos lado a lado, com assinantes, receita e cupons de cada um), a conferência (escada de preço invertida, planos iguais, promoção vencendo, módulo sem plano), Mercado Pago, teste e carência, e o preço por módulo no avançado · Cupons | mover, recomendar, duplicar e editar dali; o editor mostra o cartão do site ao vivo, com desconto em um clique (termina em ,90), datas de atalho e a escada de preços; criar cupom de parceiro |
 | **Site** | Textos do site (rascunho e publicado) · Faixa de aviso | editar, ver como fica, publicar e voltar; faixa com datas |
 | **Hub** | Atualizações (versão pronta, onde cada computador está, histórico) · Uso (aberturas, quem esfriou, módulo pago e não aberto) · Anúncios (o pop-up do Início) | **Atualizar todos**, **Forçar todos**, Descartar, Recolher; montar anúncio vendo a prévia |
 | **Segurança** | Tentativas e auditoria (chaves recusadas, computadores insistindo, quem mexeu em quê) · Contas de acesso (quem já criou conta no Hub) | ver tentativa de pirataria; exigir conta |
@@ -178,10 +178,21 @@ Perdeu o celular: Authentication › Users › apague o fator MFA da conta.
 
 ## Venda avulsa (Mercado Livre, WhatsApp)
 
-Saiu do painel em 04/11/2026: a loja vende só mensalidade, e quem fecha pelo
-WhatsApp começa o teste no site e vira assinante com **Ativar assinatura**, na
-ficha. O banco continua com `dumtech_venda_manual` e o passo a passo antigo está
-em [docs/mercado-livre.md](../docs/mercado-livre.md), se um dia voltar.
+**Clientes › Novo cliente** (ou **Gerar a chave**, na ficha de quem está
+cadastrado sem licença): onde fechou (Mercado Livre ou WhatsApp/telefone/balcão),
+nome, WhatsApp e e-mail (opcional), e o que ele leva:
+
+- **Assinatura mensal**: um plano pronto ou os módulos montados, e o valor por mês
+  (vazio = o preço do plano). A chave nasce em teste e vira assinatura na hora,
+  pela ação `ativar` da função `mensalidade` (sem e-mail: a chave vai em seguida).
+- **Vitalícia** (pagou uma vez): os módulos e o valor recebido. Nunca entra na mensalidade.
+- **Teste grátis de 7 dias**: como o do site.
+
+Por baixo é `dumtech_venda_manual`, que cadastra, emite a chave e registra a venda
+no histórico. Depois abre **Enviar a chave** já no modo certo. Se o e-mail já é de
+um cliente, o painel recusa e manda para a ficha dele (vender para quem já tem chave
+mudaria o tipo da licença). Passo a passo do Mercado Livre em
+[docs/mercado-livre.md](../docs/mercado-livre.md).
 
 ## Enviar a chave ao cliente
 

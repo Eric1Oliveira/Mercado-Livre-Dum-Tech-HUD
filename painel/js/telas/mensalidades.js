@@ -1,11 +1,10 @@
 // A mensalidade dentro do painel: o bloco "Assinatura" da ficha do cliente e
 // as ações que a tela Hoje usa (confirmar, pagamento em dia, +7 dias...).
 //
-// A InfinitePay cobra pelos planos do app dela, mas NAO avisa o sistema. Por
-// isso o dia a dia é de poucos cliques:
-//   * a assinatura apareceu no app da InfinitePay -> "Confirmar assinatura";
-//   * o app mostrou uma cobranca recusada         -> "Cobrança falhou";
-//   * o cliente regularizou                        -> "Pagamento em dia".
+// Quem assina no cartao (Mercado Pago) se resolve sozinho: o servidor confirma,
+// marca em dia, abre a carencia e encerra pelos avisos do MP. Os botoes daqui
+// sao para as excecoes (quem paga por fora, pelo WhatsApp) e, para quem paga no
+// cartao, Encerrar e mudar o valor tambem agem no MP.
 // Toda mudanca pergunta "Avisar o cliente por e-mail" (marcado) e chega ao Hub
 // dele em ate 2 minutos.
 //
@@ -81,14 +80,16 @@ export async function cartoesDaAssinatura(linha, { depois }) {
   const avisar = el("input", { type: "checkbox", checked: true });
   const comAviso = (corpo) => ({ ...corpo, avisar: avisar.checked });
   const teste = linha.tipo === "teste";
+  const noCartao = Boolean(linha.mp_assinatura) && linha.mp_situacao !== "cancelled";
 
   // ------------------------------------------------------------- resumo
   // situação, plano e valor já estão no topo da ficha: aqui só o que falta
+  const desde = linha.assinatura_desde ? `Assina desde ${data(linha.assinatura_desde)}. ` : "";
   const resumo = el("p", { classe: "zona-texto", texto: teste
     ? `Teste grátis até ${data(linha.expira_em)}. Fechou pelo WhatsApp? Escolha o plano abaixo e ative.`
-    : linha.assinatura_desde
-      ? `Assina desde ${data(linha.assinatura_desde)}, e a InfinitePay cobra todo dia ${Number(linha.assinatura_desde.slice(8, 10))}.`
-      : "Assinatura ativa." });
+    : noCartao
+      ? `${desde}Cobrança automática no cartão pelo Mercado Pago: confirmação, falha e cancelamento se resolvem sozinhos.`
+      : `${desde}Pagamento combinado por fora (sem cobrança automática): marque aqui quando falhar ou regularizar.` });
 
   // ------------------------------------------------------------- formulário
   const escolhaPlano = el("select", {}, [
@@ -166,9 +167,12 @@ export async function cartoesDaAssinatura(linha, { depois }) {
     const encerraEm = el("input", { type: "date", min: hoje(), value: diaDaqui(carencia), "aria-label": "Funciona até" });
     acoes.push(el("div", { classe: "encerrar" }, [
       el("span", { texto: "Cancelou? Funciona até" }), encerraEm,
-      botao("Encerrar", "botao-perigo", "Até a data o Hub funciona; depois fica só para consulta. Cancele também no app da InfinitePay.", (b) => {
+      botao("Encerrar", "botao-perigo", noCartao
+        ? "Até a data o Hub funciona; depois fica só para consulta. A cobrança no cartão para na hora."
+        : "Até a data o Hub funciona; depois fica só para consulta.", (b) => {
         if (!confirmar(`Encerrar a assinatura de ${linha.nome}? Até ${data(encerraEm.value)} tudo funciona; ` +
-                       "depois fica só para consulta, sem perder dados.\n\nLembre de cancelar o plano no app da InfinitePay.")) return;
+                       "depois fica só para consulta, sem perder dados." +
+                       (noCartao ? "\n\nA assinatura no Mercado Pago é cancelada agora: o cartão não é mais cobrado." : ""))) return;
         acionar(b, comAviso({ acao: "cancelou", licenca: linha.licenca_id, ate: encerraEm.value }), "Assinatura encerrada.", { depois });
       }),
     ]));

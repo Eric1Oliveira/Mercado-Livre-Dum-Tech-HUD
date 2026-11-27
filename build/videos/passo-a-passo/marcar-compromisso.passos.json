@@ -1,20 +1,20 @@
 {
- "duracao": 24.3,
+ "duracao": 24.4,
  "passos": [
   {
-   "t": 2.8,
+   "t": 2.9,
    "texto": "Abra a Agenda: a semana hora a hora"
   },
   {
-   "t": 5.3,
+   "t": 5.4,
    "texto": "Clique em Novo compromisso"
   },
   {
-   "t": 7.1,
+   "t": 7.2,
    "texto": "O que é, o tipo e o cliente"
   },
   {
-   "t": 15.0,
+   "t": 15.1,
    "texto": "Dia e hora"
   },
   {

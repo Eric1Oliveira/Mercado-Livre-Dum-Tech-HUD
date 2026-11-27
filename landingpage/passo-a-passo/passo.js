@@ -1,9 +1,11 @@
 // Passo a passo: catalogo de videos com busca pela duvida.
 //
 // Peso: a pagina carrega so o texto e as capas que aparecem na tela (cada uma ~25 KB, sob demanda).
-// O video so baixa quando alguem da play (preload="none"). Nada vai ao banco nem ao Supabase.
+// O video so baixa quando alguem da play (preload="none"). Desde 27/11/2026 a pagina e so de cliente:
+// a porta (acesso.js) confere quem chegou e so entao o catalogo e montado.
 // Enderecos que se pode mandar para alguem: ?q=como cadastro produtos  ou  #cadastrar-produto
 
+import { eCliente } from "./acesso.js";
 import { VIDEOS } from "./catalogo.js";
 import { buscar, indexar } from "./busca.js";
 
@@ -159,4 +161,8 @@ function iniciar() {
   else if (!busca.value) abrir(porId.get("primeiros-passos") || VIDEOS[0], { nota: "Comece por aqui:", rolar: false });
 }
 
-iniciar();
+// cliente ve o catalogo; quem nao e, o convite para os planos (a porta)
+eCliente().catch(() => false).then((cliente) => {
+  document.body.dataset.acesso = cliente ? "cliente" : "porta";
+  if (cliente) iniciar();
+});

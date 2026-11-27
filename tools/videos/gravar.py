@@ -3,6 +3,8 @@
     .venv\\Scripts\\python tools\\videos\\gravar.py              -> todos
     .venv\\Scripts\\python tools\\videos\\gravar.py hub vendas   -> so estes
     .venv\\Scripts\\python tools\\videos\\gravar.py --loja mercado -> outra loja (ver LOJAS)
+    .venv\\Scripts\\python tools\\videos\\gravar.py --loja ml      -> o Clips do Mercado Livre (em pe)
+    ... --sem-legenda                                             -> quadro sem a legenda
 
 Saida: build\videos\<nome>.mp4 (Hub gravado em 1280x720, entregue em 1920x1080, H.264).
 
@@ -32,7 +34,11 @@ LOJAS = {
     "passo": ("semente", "roteiros_passo", "passo-a-passo"),
     "mercado": ("semente_mercado", "roteiros_mercado", "mercado-e-cia"),
     "beauty": ("semente_beauty", "roteiros_beauty", "beauty-e-cia"),
+    # o anuncio do Mercado Livre (Clips): em pe 9:16, ate 60 s, sem legenda
+    "ml": ("semente_ml", "roteiros_ml", "mercado-livre"),
 }
+#: lojas gravadas em pe (Clips), com a camera seguindo a acao
+VERTICAIS = {"ml"}
 
 
 def achar_ffmpeg() -> str:
@@ -57,6 +63,8 @@ def gravar_um(loja: str, nome: str, ffmpeg: str) -> Path:
            "PYTHONPATH": os.pathsep.join([str(RAIZ / "src"), str(Path(__file__).parent)])}
     if loja == "passo":
         env["VIDEO_WEB"] = "1"
+    if loja in VERTICAIS:
+        env["VIDEO_VERTICAL"] = "1"
     subprocess.run([sys.executable, str(Path(__file__)), "--dentro", loja, nome, str(destino)], env=env, check=True)
     return destino
 
@@ -115,6 +123,9 @@ if __name__ == "__main__":
     import importlib
 
     args = sys.argv[1:]
+    if "--sem-legenda" in args:   # o quadro sai limpo (a lista de passos do site continua saindo)
+        args.remove("--sem-legenda")
+        os.environ["VIDEO_SEM_LEGENDA"] = "1"
     loja = "conecta"
     if "--loja" in args:
         i = args.index("--loja")

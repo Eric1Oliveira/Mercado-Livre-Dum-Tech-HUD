@@ -45,6 +45,24 @@ class Novidade:
 #: versao -> o que mudou. So entra o que o cliente PERCEBE: correcao interna
 #: nao vira aviso. Escreva como quem explica no balcao, sem termo tecnico.
 VERSOES: dict[str, tuple[Novidade, ...]] = {
+    "1.14.0": (
+        Novidade(
+            "", "Upgrade de plano e tutoriais em vídeo",
+            "O botão Adquirir novo produto agora se chama Upgrade de plano: ele abre os planos já "
+            "sabendo quem você é, com o seu plano marcado. E o novo botão Tutoriais em vídeo, no "
+            "Início e na tela Sobre, mostra cada tarefa do programa em vídeos curtos, do começo ao fim.",
+        ),
+    ),
+    "1.13.1": (
+        Novidade(
+            "vendas", "Fechamento de caixa que confere na hora",
+            "Ao fechar o caixa, o aviso muda enquanto você digita o dinheiro contado: mostra "
+            "na hora se confere, se está sobrando ou se está faltando. Antes ele só mudava "
+            "depois de sair do campo e dizia \"faltando\" mesmo com o valor certo. O esperado "
+            "na gaveta também já inclui o dinheiro de ordem de serviço e do Financeiro que "
+            "entrou com a tela do Caixa aberta.",
+        ),
+    ),
     "1.13.0": (
         Novidade(
             "vendas", "Receba só uma parte da venda a prazo",

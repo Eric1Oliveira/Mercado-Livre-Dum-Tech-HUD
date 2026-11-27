@@ -28,6 +28,27 @@ test("assinatura para confirmar e pagamento pendente vêm primeiro e contam no s
   assert.equal(fila[1].dias, 4);
 });
 
+test("cobrança automática ligada: pedido esperando é só o cartão a caminho, não entra na fila", () => {
+  const fila = montarFila({
+    automatica: true,
+    pedidos: [{ id: "P1", nome: "Bia", criado_em: "2026-11-04T09:00:00Z" }],
+  }, AGORA);
+  assert.deepEqual(fila, []);
+});
+
+test("aviso do Mercado Pago que não deu certo vem primeiro, um item só, e conta no selo", () => {
+  const fila = montarFila({
+    automatica: true,
+    avisosMP: [{ id: 2, erro: "Nenhuma licença com esta assinatura.", recebido_em: "2026-11-04T09:00:00Z" },
+               { id: 1, erro: "não deu para ler a parcela", recebido_em: "2026-11-03T09:00:00Z" }],
+    mensalidades: [mensal({ situacao: "pendente", expira_em: "2026-11-08" })],
+  }, AGORA);
+  assert.deepEqual(tipos(fila), ["aviso_mp", "cobranca"]);
+  assert.equal(fila[0].quantos, 2);
+  assert.equal(fila[0].ultimo.id, 2);
+  assert.equal(urgentes(fila), 2);
+});
+
 test("quem cancelou não vira cobrança: aparece como 'cancelou', fora do selo", () => {
   const fila = montarFila({ mensalidades: [mensal({ situacao: "pendente", cobranca_motivo: "cancelou", expira_em: "2026-11-20" })] }, AGORA);
   assert.deepEqual(tipos(fila), ["cancelou"]);

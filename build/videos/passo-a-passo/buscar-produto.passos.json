@@ -1,28 +1,28 @@
 {
- "duracao": 22.6,
+ "duracao": 22.5,
  "passos": [
   {
-   "t": 2.9,
+   "t": 2.8,
    "texto": "Abra o Estoque"
   },
   {
-   "t": 5.0,
+   "t": 4.8,
    "texto": "Vá em Produtos"
   },
   {
-   "t": 7.0,
+   "t": 6.9,
    "texto": "Digite parte do nome"
   },
   {
-   "t": 10.0,
+   "t": 9.8,
    "texto": "Ou o código interno"
   },
   {
-   "t": 13.0,
+   "t": 12.9,
    "texto": "Ou bipe o código de barras com o leitor"
   },
   {
-   "t": 16.2,
+   "t": 16.1,
    "texto": "Duplo clique abre a ficha do produto"
   }
  ]

@@ -500,9 +500,11 @@ document.addEventListener("keydown", (evento) => {
 });
 
 /** Abre a ficha (do cliente, do anúncio) por cima da tela. */
-export function abrirGaveta({ acima = "", titulo = "", conteudo }) {
+export function abrirGaveta({ acima = "", titulo = "", conteudo, larga = false }) {
   $("gaveta-acima").textContent = acima;
   $("gaveta-titulo").textContent = titulo;
+  // larga: o editor de plano, com o formulario e a previa do site lado a lado
+  gaveta.classList.toggle("gaveta-larga", larga);
   // Pelo mesmo motivo da tela: a ficha desenha numa folha própria. Abrir outra
   // troca a folha, e a que ainda estava carregando escreve num nó solto.
   const folha = document.createElement("div");

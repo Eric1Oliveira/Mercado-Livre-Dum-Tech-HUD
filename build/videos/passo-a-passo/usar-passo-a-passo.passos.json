@@ -1,32 +1,32 @@
 {
- "duracao": 33.9,
+ "duracao": 34.2,
  "passos": [
   {
    "t": 2.9,
-   "texto": "No site da DumTech, clique em Passo a passo, no topo"
+   "texto": "No site da DumTech, clique em Vídeos, no topo"
   },
   {
-   "t": 4.7,
+   "t": 4.8,
    "texto": "Escreva a sua dúvida do seu jeito"
   },
   {
-   "t": 8.6,
+   "t": 8.9,
    "texto": "O vídeo exato aparece na hora, com o passo a passo ao lado"
   },
   {
-   "t": 12.1,
+   "t": 12.4,
    "texto": "Dê o play: é o programa de verdade fazendo a tarefa"
   },
   {
-   "t": 17.9,
+   "t": 18.2,
    "texto": "Clique num passo para pular direto para ele"
   },
   {
-   "t": 22.8,
+   "t": 23.1,
    "texto": "Ou escolha pelo assunto, nos filtros"
   },
   {
-   "t": 27.2,
+   "t": 27.5,
    "texto": "Copiar link manda o vídeo certo para quem precisa"
   }
  ]

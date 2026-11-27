@@ -1,30 +1,34 @@
 // O plano mensal da DumTech. Regra de negocio pura (sem tela, sem rede),
 // testada em tests/plano.test.mjs.
 //
-//   planos prontos  nome, modulos (qualquer combinacao), preco e de/por - o
-//                   Eric monta no painel
-//   monte o seu     a base + cada adicional, com o preco de cada um
+//   planos          nome, modulos (qualquer combinacao), preco e de/por - o
+//                   Eric monta no painel. Desde 27/11/2026 o site vende SO
+//                   plano: nao ha mais modulo avulso (o "monte o seu" saiu)
 //   cupom           libera um plano (normalmente escondido) com preco proprio
+//   so a base       a rede de seguranca de quando nao ha plano nenhum: a
+//                   pagina vende a base sozinha (o "montado" sem adicionais)
 //
 // Tudo que vale dinheiro vem do banco (dumtech_mensalidade_publica) e e
 // recalculado la no cadastro: o que esta aqui e o que a pessoa VE. O padrao
-// abaixo e so a rede de seguranca para a pagina pintar na hora.
+// abaixo e so a rede de seguranca para a pagina pintar na hora (os precos de
+// 04/11/2026: base 49,90 e adicional 19,90).
 
 import { MODULOS } from "./dados.js";
 
 export const CONFIG_PADRAO = Object.freeze({
-  precoBase: 89.9,
+  precoBase: 49.9,
   diasTeste: 7,
   computadores: 1,
   base: ["VENDAS", "ESTOQUE", "FINANCEIRO"],
   adicionais: [
-    { codigo: "CLIENTES", preco: 29.9 },
-    { codigo: "ORCAMENTOS", preco: 29.9 },
-    { codigo: "ORDENS", preco: 29.9 },
-    { codigo: "AGENDA", preco: 29.9 },
+    { codigo: "CLIENTES", preco: 19.9 },
+    { codigo: "ORCAMENTOS", preco: 19.9 },
+    { codigo: "ORDENS", preco: 19.9 },
+    { codigo: "AGENDA", preco: 19.9 },
   ],
   planos: [],
   combinacoes: null, // null = ainda nao sabemos: o servidor decide no cadastro
+  automatica: false, // cobranca no cartao pelo Mercado Pago (so o servidor liga)
   local: true,
 });
 
@@ -63,6 +67,7 @@ export function configDoServidor(bruto) {
         assinavel: p.assinavel === true,
       })),
     combinacoes: new Set((Array.isArray(bruto.combinacoes) ? bruto.combinacoes : []).map(String)),
+    automatica: bruto.automatica === true,
     local: false,
   };
 }
@@ -72,30 +77,29 @@ export function chaveCombinacao(adicionais = []) {
   return [...new Set(adicionais.map((c) => String(c).trim().toUpperCase()).filter(Boolean))].sort().join("+");
 }
 
-/** So adicional a venda, sem repetir, na ordem da vitrine. */
-export function adicionaisValidos(config, codigos = []) {
-  const pedidos = new Set((codigos || []).map((c) => String(c).trim().toUpperCase()));
-  return config.adicionais.map((a) => a.codigo).filter((c) => pedidos.has(c));
-}
-
 // --------------------------------------------------------------- o estado --
-// plano = { config, escolha: { tipo: "montado", adicionais } | { tipo: "pronto", id }, cupom }
+// plano = { config, escolha: { tipo: "pronto", id } | { tipo: "montado", adicionais: [] }, cupom }
+// Sem escolha feita, vale o recomendado (senao o primeiro). "montado" so
+// aparece quando nao ha plano nenhum.
 
-export function criarPlano(config = CONFIG_PADRAO, adicionais = []) {
-  return { config, escolha: { tipo: "montado", adicionais: adicionaisValidos(config, adicionais) }, cupom: null };
+/** O plano que ja vem escolhido: o recomendado, senao o primeiro. */
+export function planoPadrao(config) {
+  return (config.planos.find((p) => p.destaque) ?? config.planos[0])?.id ?? null;
 }
 
+export function criarPlano(config = CONFIG_PADRAO, id = null) {
+  const escolhido = config.planos.some((p) => p.id === id) ? id : planoPadrao(config);
+  return {
+    config,
+    escolha: escolhido ? { tipo: "pronto", id: escolhido } : { tipo: "montado", adicionais: [] },
+    cupom: null,
+  };
+}
+
+/** A resposta do servidor chegou: a escolha que ainda existe fica; o cupom tambem. */
 export function comConfig(plano, config) {
-  const escolha = plano.escolha.tipo === "pronto" && config.planos.some((p) => p.id === plano.escolha.id)
-    ? plano.escolha
-    : { tipo: "montado", adicionais: adicionaisValidos(config, plano.escolha.adicionais ?? []) };
-  return { ...plano, config, escolha };
-}
-
-export function alternarAdicional(plano, codigo) {
-  const atuais = plano.escolha.tipo === "montado" ? plano.escolha.adicionais : [];
-  const novos = atuais.includes(codigo) ? atuais.filter((c) => c !== codigo) : [...atuais, codigo];
-  return { ...plano, escolha: { tipo: "montado", adicionais: adicionaisValidos(plano.config, novos) }, cupom: null };
+  const id = plano.escolha.tipo === "pronto" ? plano.escolha.id : null;
+  return { ...criarPlano(config, id), cupom: plano.cupom };
 }
 
 export function escolherPronto(plano, id) {
@@ -166,7 +170,9 @@ export function resumo(plano) {
     totalCheio: null,
     rotulo: "",
     ate: "",
-    assinavel: config.combinacoes === null || config.combinacoes.has(chaveCombinacao(adicionais)),
+    // cartao ligado: qualquer combinacao; senao, so a que tem link (ou o servidor decide)
+    assinavel: config.automatica === true || config.combinacoes === null
+      || config.combinacoes.has(chaveCombinacao(adicionais)),
     pedido: { plano: null, cupom: "", adicionais },
   };
 }
@@ -185,6 +191,52 @@ export function partesDoPreco(valor) {
   return { inteiro: Number(inteiro).toLocaleString("pt-BR"), centavos };
 }
 
+// -------------------------------------------------------- os cartoes ------
+// A ordem das linhas de modulo: a mesma em todo cartao, para as linhas
+// baterem de um cartao para o outro. O que mais planos tem vem primeiro, e o
+// cartao vira uma escada: o de cima tem tudo do de baixo e mais um degrau.
+const ORDEM_DA_VITRINE = ["VENDAS", "ESTOQUE", "FINANCEIRO", "CLIENTES", "ORCAMENTOS", "AGENDA", "ORDENS"];
+
+/** Os modulos que algum plano tem, na ordem das linhas dos cartoes. */
+export function modulosDaVitrine(planos = []) {
+  const conta = new Map();
+  for (const p of planos) for (const c of new Set(p.modulos)) conta.set(c, (conta.get(c) ?? 0) + 1);
+  const posicao = (c) => (ORDEM_DA_VITRINE.includes(c) ? ORDEM_DA_VITRINE.indexOf(c) : ORDEM_DA_VITRINE.length);
+  return [...conta.keys()].sort((a, b) => conta.get(b) - conta.get(a) || posicao(a) - posicao(b) || a.localeCompare(b));
+}
+
+const conjunto = (codigos = []) => [...new Set(codigos.map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
+
+/**
+ * O plano mais barato que tem todos estes modulos: e para onde vai o "Fazer
+ * upgrade" de um modulo, dentro do Hub (?kit=agenda). null = nenhum tem.
+ */
+export function planoQueCobre(config, modulos = []) {
+  const pedidos = conjunto(modulos);
+  if (!pedidos.length) return null;
+  const servem = config.planos.filter((p) => pedidos.every((c) => p.modulos.includes(c)));
+  return servem.reduce((melhor, p) => (!melhor || p.preco < melhor.preco ? p : melhor), null)?.id ?? null;
+}
+
+/** O plano de quem ja assina: o que tem exatamente os modulos dele. */
+export function planoAtual(config, produtos = []) {
+  const chave = conjunto(produtos).sort().join("+");
+  if (!chave) return null;
+  return config.planos.find((p) => conjunto(p.modulos).sort().join("+") === chave)?.id ?? null;
+}
+
+/** Quanto a promocao tira, em % inteiro (0 = sem promocao). */
+export function descontoDe(preco, precoCheio) {
+  if (!(Number(precoCheio) > Number(preco)) || !(Number(preco) >= 0)) return 0;
+  return Math.round((1 - Number(preco) / Number(precoCheio)) * 100);
+}
+
+/** O menor preco por mes que a pagina vende ("a partir de"). */
+export function precoInicial(config) {
+  const precos = config.planos.map((p) => p.preco).filter((v) => Number.isFinite(v));
+  return precos.length ? Math.min(...precos) : config.precoBase;
+}
+
 /**
  * Quem chegou: novo (visitante), mensal (teste ou assinante) ou vitalicio.
  * O vitalicio nunca e empurrado para a mensalidade: a pagina mostra o WhatsApp.
@@ -194,11 +246,6 @@ export function perfil(cliente) {
   if (tipo === "vitalicia") return "vitalicio";
   if (tipo === "assinatura" || tipo === "teste") return "mensal";
   return "novo";
-}
-
-/** O plano que ja vem marcado: o do assinante; teste e visitante escolhem. */
-export function adicionaisDoCliente(cliente, config = CONFIG_PADRAO) {
-  return cliente?.tipo === "assinatura" ? adicionaisValidos(config, cliente.produtos) : [];
 }
 
 /** Confere o formulario antes de ir ao servidor. Devolve a mensagem, ou "". */

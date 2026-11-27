@@ -23,14 +23,14 @@ export const VIDEOS = [
    "tour",
    "visao geral"
   ],
-  "duracao": 22.1,
+  "duracao": 21.9,
   "passos": [
    {
-    "t": 2.9,
+    "t": 2.8,
     "texto": "O Início mostra o dia inteiro da sua empresa"
    },
    {
-    "t": 7.0,
+    "t": 6.9,
     "texto": "Cada módulo é uma aba aqui em cima"
    },
    {
@@ -38,15 +38,15 @@ export const VIDEOS = [
     "texto": "Clique na aba para trocar de módulo"
    },
    {
-    "t": 11.7,
+    "t": 11.6,
     "texto": "A aba Início volta para o resumo do dia"
    },
    {
-    "t": 14.0,
+    "t": 13.9,
     "texto": "Ctrl + K abre a busca de qualquer lugar"
    }
   ],
-  "kb": 446
+  "kb": 435
  },
  {
   "id": "cadastrar-produto",
@@ -74,7 +74,7 @@ export const VIDEOS = [
    "preco de venda",
    "estoque minimo"
   ],
-  "duracao": 34.3,
+  "duracao": 34.2,
   "passos": [
    {
     "t": 2.8,
@@ -109,7 +109,7 @@ export const VIDEOS = [
     "texto": "Pronto: o produto já aparece na lista e no balcão"
    }
   ],
-  "kb": 539
+  "kb": 533
  },
  {
   "id": "buscar-produto",
@@ -133,34 +133,34 @@ export const VIDEOS = [
    "leitor",
    "lista de produtos"
   ],
-  "duracao": 22.6,
+  "duracao": 22.5,
   "passos": [
    {
-    "t": 2.9,
+    "t": 2.8,
     "texto": "Abra o Estoque"
    },
    {
-    "t": 5.0,
+    "t": 4.8,
     "texto": "Vá em Produtos"
    },
    {
-    "t": 7.0,
+    "t": 6.9,
     "texto": "Digite parte do nome"
    },
    {
-    "t": 10.0,
+    "t": 9.8,
     "texto": "Ou o código interno"
    },
    {
-    "t": 13.0,
+    "t": 12.9,
     "texto": "Ou bipe o código de barras com o leitor"
    },
    {
-    "t": 16.2,
+    "t": 16.1,
     "texto": "Duplo clique abre a ficha do produto"
    }
   ],
-  "kb": 464
+  "kb": 457
  },
  {
   "id": "entrada-mercadoria",
@@ -193,11 +193,11 @@ export const VIDEOS = [
     "texto": "Abra o Estoque"
    },
    {
-    "t": 4.9,
+    "t": 4.8,
     "texto": "Vá em Entradas"
    },
    {
-    "t": 6.9,
+    "t": 6.8,
     "texto": "Diga quem vendeu e o número da nota"
    },
    {
@@ -209,27 +209,27 @@ export const VIDEOS = [
     "texto": "Quantidade e custo de cada unidade"
    },
    {
-    "t": 16.8,
+    "t": 16.7,
     "texto": "Clique em Adicionar"
    },
    {
-    "t": 18.3,
+    "t": 18.4,
     "texto": "Bipe ou digite o produto e aperte Enter"
    },
    {
-    "t": 21.3,
+    "t": 21.4,
     "texto": "Quantidade e custo de cada unidade"
    },
    {
-    "t": 24.3,
+    "t": 24.2,
     "texto": "Clique em Adicionar"
    },
    {
-    "t": 25.8,
+    "t": 25.9,
     "texto": "Confira o total e clique em Confirmar entrada"
    }
   ],
-  "kb": 456
+  "kb": 471
  },
  {
   "id": "contagem-estoque",
@@ -253,7 +253,7 @@ export const VIDEOS = [
    "balanco",
    "diferença"
   ],
-  "duracao": 27.8,
+  "duracao": 27.7,
   "passos": [
    {
     "t": 2.8,
@@ -280,7 +280,7 @@ export const VIDEOS = [
     "texto": "Clique em Anotar"
    },
    {
-    "t": 18.9,
+    "t": 18.8,
     "texto": "A folha mostra a diferença de cada produto"
    },
    {
@@ -288,7 +288,7 @@ export const VIDEOS = [
     "texto": "Aplicar ajustes corrige o estoque de uma vez"
    }
   ],
-  "kb": 402
+  "kb": 413
  },
  {
   "id": "vender-balcao",
@@ -338,7 +338,7 @@ export const VIDEOS = [
     "texto": "O cliente é opcional"
    },
    {
-    "t": 18.5,
+    "t": 18.6,
     "texto": "Clique em Receber (ou aperte F12)"
    },
    {
@@ -350,7 +350,7 @@ export const VIDEOS = [
     "texto": "Confirme o recebimento"
    }
   ],
-  "kb": 412
+  "kb": 419
  },
  {
   "id": "caixa",
@@ -375,7 +375,7 @@ export const VIDEOS = [
    "conferir",
    "troco"
   ],
-  "duracao": 32.2,
+  "duracao": 32.0,
   "passos": [
    {
     "t": 2.8,
@@ -386,15 +386,15 @@ export const VIDEOS = [
     "texto": "Vá em Caixa: o dinheiro do dia, conferido"
    },
    {
-    "t": 7.5,
+    "t": 7.4,
     "texto": "Sangria: dinheiro que sai da gaveta, sempre com motivo"
    },
    {
-    "t": 14.8,
+    "t": 14.7,
     "texto": "No fim do dia, clique em Fechar caixa"
    },
    {
-    "t": 16.6,
+    "t": 16.5,
     "texto": "Conte o dinheiro da gaveta: o Hub diz se confere"
    },
    {
@@ -402,7 +402,7 @@ export const VIDEOS = [
     "texto": "No dia seguinte, Abrir caixa com o troco inicial"
    }
   ],
-  "kb": 538
+  "kb": 535
  },
  {
   "id": "devolucao",
@@ -443,7 +443,7 @@ export const VIDEOS = [
     "texto": "Clique em Devolução"
    },
    {
-    "t": 10.2,
+    "t": 10.3,
     "texto": "Diga o motivo e o que voltou"
    },
    {
@@ -451,7 +451,7 @@ export const VIDEOS = [
     "texto": "Confirme a devolução"
    }
   ],
-  "kb": 366
+  "kb": 361
  },
  {
   "id": "lancar-conta",
@@ -479,7 +479,7 @@ export const VIDEOS = [
    "parcelado",
    "fiado"
   ],
-  "duracao": 22.1,
+  "duracao": 22.0,
   "passos": [
    {
     "t": 2.8,
@@ -502,11 +502,11 @@ export const VIDEOS = [
     "texto": "Categoria e cliente (com sugestões)"
    },
    {
-    "t": 16.7,
+    "t": 16.6,
     "texto": "Salve: a conta aparece no vencimento certo"
    }
   ],
-  "kb": 414
+  "kb": 417
  },
  {
   "id": "receber-conta",
@@ -529,7 +529,7 @@ export const VIDEOS = [
    "pagar",
    "parcial"
   ],
-  "duracao": 19.1,
+  "duracao": 19.0,
   "passos": [
    {
     "t": 2.8,
@@ -544,7 +544,7 @@ export const VIDEOS = [
     "texto": "Selecione a conta que foi paga"
    },
    {
-    "t": 8.1,
+    "t": 8.2,
     "texto": "Clique em Receber / pagar"
    },
    {
@@ -556,7 +556,7 @@ export const VIDEOS = [
     "texto": "A conta sai dos pendentes e o saldo atualiza"
    }
   ],
-  "kb": 399
+  "kb": 407
  },
  {
   "id": "fluxo-caixa",
@@ -580,7 +580,7 @@ export const VIDEOS = [
    "previsao",
    "relatorio financeiro"
   ],
-  "duracao": 19.0,
+  "duracao": 18.7,
   "passos": [
    {
     "t": 2.8,
@@ -591,19 +591,19 @@ export const VIDEOS = [
     "texto": "O gráfico mostra o saldo de hoje e dos próximos dias"
    },
    {
-    "t": 7.9,
+    "t": 7.8,
     "texto": "Dia a dia: o que entra e o que sai em cada data"
    },
    {
-    "t": 10.5,
+    "t": 10.2,
     "texto": "E onde o dinheiro está: banco e gaveta"
    },
    {
-    "t": 12.9,
-    "texto": "O Painel mostra o que vence e o que atrasou"
+    "t": 12.6,
+    "texto": "A Visão geral mostra o que vence e o que atrasou"
    }
   ],
-  "kb": 328
+  "kb": 334
  },
  {
   "id": "abrir-ordem",
@@ -630,7 +630,7 @@ export const VIDEOS = [
    "peça",
    "serviço"
   ],
-  "duracao": 37.2,
+  "duracao": 37.3,
   "passos": [
    {
     "t": 2.8,
@@ -649,15 +649,15 @@ export const VIDEOS = [
     "texto": "Adicione a peça como Material (sai do estoque na entrega)"
    },
    {
-    "t": 23.7,
+    "t": 23.8,
     "texto": "E o serviço"
    },
    {
-    "t": 31.6,
+    "t": 31.8,
     "texto": "Salve: a ordem entra na Bancada"
    }
   ],
-  "kb": 451
+  "kb": 444
  },
  {
   "id": "avancar-ordem",
@@ -682,34 +682,34 @@ export const VIDEOS = [
    "garantia",
    "status"
   ],
-  "duracao": 28.2,
+  "duracao": 28.0,
   "passos": [
    {
-    "t": 2.9,
+    "t": 2.8,
     "texto": "Abra a OS: cada faixa é uma etapa"
    },
    {
-    "t": 5.2,
+    "t": 5.1,
     "texto": "Selecione a ordem: o botão já diz o próximo passo"
    },
    {
-    "t": 7.0,
+    "t": 6.8,
     "texto": "O cliente autorizou? Registrar aprovação"
    },
    {
-    "t": 13.9,
+    "t": 13.8,
     "texto": "Serviço pronto? Marcar como concluída"
    },
    {
-    "t": 17.6,
+    "t": 17.5,
     "texto": "O cliente veio buscar? Entregar ao cliente"
    },
    {
-    "t": 21.0,
+    "t": 20.9,
     "texto": "Quem retirou e como pagou: a garantia começa hoje"
    }
   ],
-  "kb": 437
+  "kb": 431
  },
  {
   "id": "criar-orcamento",
@@ -731,42 +731,42 @@ export const VIDEOS = [
    "pdf",
    "itens"
   ],
-  "duracao": 35.6,
+  "duracao": 35.3,
   "passos": [
    {
-    "t": 2.9,
+    "t": 2.8,
     "texto": "Abra Orçamentos"
    },
    {
-    "t": 4.9,
+    "t": 4.8,
     "texto": "Vá na lista de propostas"
    },
    {
-    "t": 6.8,
+    "t": 6.7,
     "texto": "Clique em Nova proposta"
    },
    {
-    "t": 8.6,
+    "t": 8.5,
     "texto": "Para quem é a proposta"
    },
    {
-    "t": 11.0,
+    "t": 10.8,
     "texto": "Adicione os itens: do estoque, o preço já vem"
    },
    {
-    "t": 23.6,
+    "t": 23.5,
     "texto": "Condições de pagamento"
    },
    {
-    "t": 26.5,
+    "t": 26.3,
     "texto": "Salve a proposta"
    },
    {
-    "t": 28.7,
+    "t": 28.5,
     "texto": "Documento gera o PDF com a sua marca"
    }
   ],
-  "kb": 447
+  "kb": 451
  },
  {
   "id": "aprovar-orcamento",
@@ -819,7 +819,7 @@ export const VIDEOS = [
     "texto": "O Funil mostra quanto está em negociação"
    }
   ],
-  "kb": 407
+  "kb": 424
  },
  {
   "id": "cadastrar-cliente",
@@ -855,7 +855,7 @@ export const VIDEOS = [
     "texto": "Vá na lista de clientes"
    },
    {
-    "t": 6.6,
+    "t": 6.7,
     "texto": "Clique em Novo cliente"
    },
    {
@@ -875,7 +875,7 @@ export const VIDEOS = [
     "texto": "Salve: o cliente aparece em todos os módulos"
    }
   ],
-  "kb": 437
+  "kb": 431
  },
  {
   "id": "ficha-cliente",
@@ -895,7 +895,7 @@ export const VIDEOS = [
    "compras do cliente",
    "cliente"
   ],
-  "duracao": 17.9,
+  "duracao": 17.8,
   "passos": [
    {
     "t": 2.8,
@@ -918,7 +918,7 @@ export const VIDEOS = [
     "texto": "Ver ficha mostra compras, propostas e agenda"
    }
   ],
-  "kb": 341
+  "kb": 339
  },
  {
   "id": "marcar-compromisso",
@@ -942,22 +942,22 @@ export const VIDEOS = [
    "atendimento",
    "marcar"
   ],
-  "duracao": 24.3,
+  "duracao": 24.4,
   "passos": [
    {
-    "t": 2.8,
+    "t": 2.9,
     "texto": "Abra a Agenda: a semana hora a hora"
    },
    {
-    "t": 5.3,
+    "t": 5.4,
     "texto": "Clique em Novo compromisso"
    },
    {
-    "t": 7.1,
+    "t": 7.2,
     "texto": "O que é, o tipo e o cliente"
    },
    {
-    "t": 15.0,
+    "t": 15.1,
     "texto": "Dia e hora"
    },
    {
@@ -965,7 +965,7 @@ export const VIDEOS = [
     "texto": "Salve: se bater com outro horário, o Hub avisa"
    }
   ],
-  "kb": 372
+  "kb": 381
  },
  {
   "id": "link-de-agendamento",
@@ -995,7 +995,7 @@ export const VIDEOS = [
    "cliente marca",
    "qr code"
   ],
-  "duracao": 27.1,
+  "duracao": 28.5,
   "passos": [
    {
     "t": 2.8,
@@ -1006,27 +1006,27 @@ export const VIDEOS = [
     "texto": "Na aba Online fica o seu link de agendamento"
    },
    {
-    "t": 7.3,
+    "t": 7.4,
     "texto": "Clique em Criar meu link: ele já nasce pronto para usar"
    },
    {
-    "t": 10.5,
+    "t": 10.6,
     "texto": "Copie o link e mande no WhatsApp ou ponha na bio do Instagram"
    },
    {
-    "t": 14.6,
-    "texto": "Em Serviços e Horário de atendimento você escolhe o que aparece"
+    "t": 14.7,
+    "texto": "Em Horário de atendimento você escolhe os dias; os serviços ficam na aba Serviços"
    },
    {
-    "t": 17.4,
+    "t": 19.0,
     "texto": "Quando o cliente marca pelo celular, o Hub avisa na hora"
    },
    {
-    "t": 20.6,
+    "t": 22.2,
     "texto": "E o horário já está na grade, com o WhatsApp do cliente"
    }
   ],
-  "kb": 504
+  "kb": 506
  },
  {
   "id": "busca-ctrl-k",
@@ -1046,22 +1046,22 @@ export const VIDEOS = [
    "pesquisa",
    "menu"
   ],
-  "duracao": 12.3,
+  "duracao": 12.2,
   "passos": [
    {
-    "t": 2.9,
+    "t": 2.8,
     "texto": "Aperte Ctrl + K (ou clique em Buscar no Hub)"
    },
    {
-    "t": 4.5,
+    "t": 4.4,
     "texto": "Digite o que procura: uma tela ou uma ação"
    },
    {
-    "t": 7.4,
+    "t": 7.3,
     "texto": "Enter abre direto o que você escolheu"
    }
   ],
-  "kb": 232
+  "kb": 228
  },
  {
   "id": "tema-escuro",
@@ -1097,7 +1097,7 @@ export const VIDEOS = [
     "texto": "Clique de novo para voltar ao claro"
    }
   ],
-  "kb": 248
+  "kb": 251
  },
  {
   "id": "celular",
@@ -1119,7 +1119,7 @@ export const VIDEOS = [
    "app",
    "telefone"
   ],
-  "duracao": 13.6,
+  "duracao": 13.5,
   "passos": [
    {
     "t": 2.8,
@@ -1134,7 +1134,7 @@ export const VIDEOS = [
     "texto": "Aponte a câmera do celular para o QR Code"
    }
   ],
-  "kb": 274
+  "kb": 281
  },
  {
   "id": "minha-empresa",
@@ -1177,7 +1177,7 @@ export const VIDEOS = [
     "texto": "Salve os dados da empresa"
    }
   ],
-  "kb": 316
+  "kb": 321
  },
  {
   "id": "backup",
@@ -1220,7 +1220,7 @@ export const VIDEOS = [
     "texto": "Para levar a outro computador, guarde a cópia num pen drive"
    }
   ],
-  "kb": 337
+  "kb": 348
  },
  {
   "id": "usar-passo-a-passo",
@@ -1245,37 +1245,37 @@ export const VIDEOS = [
    "catalogo",
    "pesquisar"
   ],
-  "duracao": 33.9,
+  "duracao": 34.2,
   "passos": [
    {
     "t": 2.9,
-    "texto": "No site da DumTech, clique em Passo a passo, no topo"
+    "texto": "No site da DumTech, clique em Vídeos, no topo"
    },
    {
-    "t": 4.7,
+    "t": 4.8,
     "texto": "Escreva a sua dúvida do seu jeito"
    },
    {
-    "t": 8.6,
+    "t": 8.9,
     "texto": "O vídeo exato aparece na hora, com o passo a passo ao lado"
    },
    {
-    "t": 12.1,
+    "t": 12.4,
     "texto": "Dê o play: é o programa de verdade fazendo a tarefa"
    },
    {
-    "t": 17.9,
+    "t": 18.2,
     "texto": "Clique num passo para pular direto para ele"
    },
    {
-    "t": 22.8,
+    "t": 23.1,
     "texto": "Ou escolha pelo assunto, nos filtros"
    },
    {
-    "t": 27.2,
+    "t": 27.5,
     "texto": "Copiar link manda o vídeo certo para quem precisa"
    }
   ],
-  "kb": 1030
+  "kb": 948
  }
 ];

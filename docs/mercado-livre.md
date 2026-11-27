@@ -39,11 +39,12 @@ mais a tarifa por faixa de preço). Simule na calculadora do ML antes de publica
 
 ## 2. Chegou uma venda (passo a passo)
 
-1. **Painel › Clientes (ou Pedidos) › Nova venda.**
-2. Onde vendeu: **Mercado Livre**. Número do pedido: o do ML.
-3. Nome do comprador: o que aparece na venda. **E-mail: deixe em branco** (o ML não mostra).
-4. Marque o combo ou os módulos, o tipo (vitalícia), os computadores e o **valor que você recebeu**.
-5. **Registrar venda e gerar a chave.** Abre a gaveta “Enviar a chave” já no modo Mercado Livre.
+1. **Painel › Clientes › Novo cliente.**
+2. Onde fechou: **Mercado Livre**. Número da venda: o do ML.
+3. Nome do cliente: o que aparece na venda. **E-mail: deixe em branco** (o ML não mostra).
+4. O que ele leva (assinatura mensal com o plano, ou vitalícia com os módulos), os
+   computadores e o **valor que você recebeu**.
+5. **Cadastrar e gerar a chave.** Abre a gaveta “Enviar a chave” já no modo Mercado Livre.
 6. **Copiar mensagem para o Mercado Livre** e colar em *Mensagens* da venda.
 7. **Anexe o guia em PDF** na mesma mensagem (link “Abrir o guia PDF” na gaveta, ou
    `build\dist\Guia-DumTech-Hub.pdf`). O endereço de download está dentro do PDF.

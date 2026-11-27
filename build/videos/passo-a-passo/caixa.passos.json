@@ -1,5 +1,5 @@
 {
- "duracao": 32.2,
+ "duracao": 32.0,
  "passos": [
   {
    "t": 2.8,
@@ -10,15 +10,15 @@
    "texto": "Vá em Caixa: o dinheiro do dia, conferido"
   },
   {
-   "t": 7.5,
+   "t": 7.4,
    "texto": "Sangria: dinheiro que sai da gaveta, sempre com motivo"
   },
   {
-   "t": 14.8,
+   "t": 14.7,
    "texto": "No fim do dia, clique em Fechar caixa"
   },
   {
-   "t": 16.6,
+   "t": 16.5,
    "texto": "Conte o dinheiro da gaveta: o Hub diz se confere"
   },
   {

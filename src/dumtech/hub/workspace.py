@@ -130,8 +130,9 @@ class ContextBar(QFrame):
         # onde a pessoa esta usando - nao escondido na tela de licenca
         self.selo_teste = Pill("", "accent")
         linha.addWidget(self.selo_teste, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.botao_comprar = Button("Comprar", "cart", "primary")
-        self.botao_comprar.setToolTip("Abre a loja com este módulo no carrinho")
+        # o site nao vende mais modulo avulso: o upgrade abre o plano que tem este
+        self.botao_comprar = Button("Fazer upgrade", "arrow-up-right", "primary")
+        self.botao_comprar.setToolTip("Abre os planos com um que tenha este módulo já escolhido")
         self.botao_comprar.clicked.connect(self.comprar_requested.emit)
         linha.addWidget(self.botao_comprar)
         self.mostrar_teste(None)

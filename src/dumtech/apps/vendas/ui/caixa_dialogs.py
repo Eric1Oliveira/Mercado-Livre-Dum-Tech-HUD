@@ -105,6 +105,9 @@ class FecharCaixaDialog(FormDialog):
             largura=480,
         )
         self.contado = form.dinheiro(0.0)
+        # o veredito acompanha cada tecla: o campo de fabrica so avisava ao
+        # sair dele, e quem digitava o valor certo lia "faltando" o total
+        self.contado.setKeyboardTracking(True)
         self.contado.valueChanged.connect(self._recalcular)
         self.add_row("Dinheiro contado", self.contado)
         self.observacoes = form.area("", "O que explica a diferença (opcional)", 60)

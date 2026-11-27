@@ -8,7 +8,7 @@
 // mensalidade, mas um pedido antigo em aberto ainda precisa de alguém para
 // aprovar: a tela fica fora do menu e Hoje avisa quando há um.
 
-import { apagar, atualizar, ler, rpc, um } from "../api.js";
+import { apagar, atualizar, funcao, ler, rpc, um } from "../api.js";
 import { CONFIG } from "../config.js";
 import { PALAVRA, confere, exclusaoPesada, filtroDeBusca } from "../exclusao.js";
 import {
@@ -37,6 +37,7 @@ import { cartaoContas } from "./acessos.js";
 import { aparelho, botaoDesconectar } from "./celulares.js";
 import { cartaoAcompanhamento, cartaoAtualizacao, cartaoLinhaDoTempo } from "./ficha-gestao.js";
 import { cartoesDaAssinatura, detalheDaSituacao, eventosDaAssinatura, primeiro } from "./mensalidades.js";
+import { novoCliente } from "./novo-cliente.js";
 import { acoesDoTeste, darTeste, periodo, usoNoTeste } from "./testes.js";
 
 const JANELA = 30;
@@ -136,10 +137,16 @@ export async function ficha(cliente, { silencioso = false } = {}) {
   } else {
     destino.append(cartao("Ainda sem licença", [
       el("p", { classe: "zona-texto", texto: "Esta pessoa está cadastrada, mas ainda não começou o teste grátis. " +
-                                             "Mande o link do site: o teste de 7 dias começa lá, sem cartão." }),
-      botaoWhatsApp(cliente.telefone, `Olá, ${primeiro(cliente.nome)}! Aqui é da DumTech. Para testar o DumTech Hub ` +
-        `por 7 dias, grátis e sem cartão, é só entrar em ${CONFIG.LOJA_URL || "dumtechsolution.com"} e clicar em ` +
-        "Testar grátis. Qualquer dúvida, estou por aqui.", "Mandar o link do teste"),
+                                             "Mande o link do site (o teste de 7 dias começa lá, sem cartão) ou, " +
+                                             "se ela fechou com você, gere a chave aqui." }),
+      el("div", { classe: "acoes-linha" }, [
+        el("button", { type: "button", classe: "botao botao-primario botao-mini", texto: "Gerar a chave",
+                       title: "Fechou pelo Mercado Livre, WhatsApp ou balcão: assinatura, vitalícia ou teste",
+                       onclick: () => novoCliente({ cliente }) }),
+        botaoWhatsApp(cliente.telefone, `Olá, ${primeiro(cliente.nome)}! Aqui é da DumTech. Para testar o DumTech Hub ` +
+          `por 7 dias, grátis e sem cartão, é só entrar em ${CONFIG.LOJA_URL || "dumtechsolution.com"} e clicar em ` +
+          "Testar grátis. Qualquer dúvida, estou por aqui.", "Mandar o link do teste"),
+      ]),
     ]));
   }
 
@@ -762,7 +769,7 @@ export const campo = (rotulo, entrada, dica = "") =>
   ]);
 
 /** Erro do banco em portugues de gente. */
-function traduzirErro(erro) {
+export function traduzirErro(erro) {
   const texto = String(erro?.message || "");
   if (texto.includes("idx_clientes_email")) return new Error("Esse e-mail já é de outro cliente.");
   if (texto.includes("idx_clientes_documento")) return new Error("Esse CPF/CNPJ já é de outro cliente.");

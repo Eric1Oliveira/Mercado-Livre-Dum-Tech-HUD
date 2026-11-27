@@ -82,6 +82,15 @@ Options -Indexes
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
 
+  # o instalador, o PDF do guia e os videos sao de quem ja e cliente: existem,
+  # mas fora da busca do Google (desde 27/11/2026). As paginas de Baixar, Guia
+  # e Passo a passo dizem o mesmo com <meta name="robots">. FilesMatch e nao
+  # .htaccess por pasta: um .htaccess na subpasta desligaria as regras de
+  # endereco daqui (https, www), que nao sao herdadas.
+  <FilesMatch "\.(exe|pdf|mp4)$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+
   # o service worker do app do celular nao pode ficar preso em cache
   <FilesMatch "^sw\.js$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"

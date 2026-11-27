@@ -228,7 +228,11 @@ class Funcionario(BaseHub):
         self.assertEqual(avisos, [marcado])
 
     def test_sem_oferta_de_modulo(self) -> None:
-        self.assertIsNone(self.hub.home_view._botao_adquirir())
+        # o funcionario ve os tutoriais em video, mas nao o upgrade: quem assina e o dono
+        from dumtech.ui.widgets.buttons import Button
+
+        atalhos = self.hub.home_view._atalhos_da_secao()
+        self.assertEqual([b.text().strip() for b in atalhos.findChildren(Button)], ["Tutoriais em vídeo"])
 
     def test_trocar_de_usuario_volta_para_a_porta_e_nao_abre_sozinho(self) -> None:
         self.hub.trocar_de_usuario()

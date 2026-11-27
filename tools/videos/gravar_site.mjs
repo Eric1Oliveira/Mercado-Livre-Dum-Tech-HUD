@@ -314,9 +314,9 @@ async function main() {
     await js("__gv.cartaoSai()");
     await espera(420);
 
-    await dizer("No site da DumTech, clique em Passo a passo, no topo");
+    await dizer("No site da DumTech, clique em Vídeos, no topo");
     await espera(600);
-    await carregar(() => clicar(".topo nav .nav-passo", 0));   // o screencast segue sozinho na pagina nova
+    await carregar(() => clicar('.topo-nav a[href="passo-a-passo/"]', 0));   // o screencast segue sozinho na pagina nova
 
     await dizer("Escreva a sua dúvida do seu jeito");
     await digitar("#busca", "como cadastro produtos");

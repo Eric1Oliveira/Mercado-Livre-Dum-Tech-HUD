@@ -19,16 +19,18 @@ const DIA_DA_SEMANA = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "
 
 export async function hoje(alvo) {
   const agora = new Date();
-  const [gestao, pedidos, pedidosLoja, resumo, eventos] = await Promise.all([
+  const [gestao, pedidos, pedidosLoja, resumo, eventos, config, avisosMP] = await Promise.all([
     carregarGestao(agora),
     ler("painel_assinatura_pedidos", { filtros: { situacao: "eq.aguardando" }, ordem: "criado_em.desc" }).catch(() => []),
     ler("pedidos_abertos").catch(() => []),
     um("painel_resumo").catch(() => null),
     ler("painel_assinatura_eventos", { limite: 8 }).catch(() => []),
+    um("mensalidade_config").catch(() => null),
+    ler("painel_mp_avisos", { limite: 20 }).catch(() => []),
   ]);
   const { linhas, mensalidades } = gestao;
   const fila = montarFila({
-    pedidos, mensalidades, pedidosLoja, linhas,
+    pedidos, automatica: config?.cobranca_automatica === true, avisosMP, mensalidades, pedidosLoja, linhas,
     pendente: gestao.pendente ? gestao.alvo : "", tentativas: resumo?.tentativas_24h,
   }, agora);
   marcarHoje(urgentes(fila));
@@ -111,11 +113,18 @@ const emDias = (dias) => (dias === 0 ? "hoje" : dias === 1 ? "amanhã" : dias < 
 // Cada tipo da fila: título, detalhe e ações. Recados do WhatsApp sempre
 // gentis: o cliente lê, e ninguém gosta de cobrança seca.
 const DESCRICOES = {
+  aviso_mp: ({ quantos, ultimo }) => ({
+    titulo: quantos === 1 ? "Um aviso do Mercado Pago não deu certo"
+                          : `${quantos} avisos do Mercado Pago não deram certo`,
+    detalhe: `O último, ${quando(ultimo.recebido_em)}: ${ultimo.erro}. A conferência diária tenta acertar sozinha; ` +
+             "se continuar, confira a assinatura no Mercado Pago.",
+    acoes: [botao("Ver o Mercado Pago", "botao-fantasma", () => irPara("planos"))],
+  }),
+
   confirmar: ({ pedido: p }) => ({
     titulo: `${p.nome} quer assinar`,
-    detalhe: `${oQueFoiPedido(p)} · pediu ${quando(p.criado_em)}. Confira no app da InfinitePay antes de confirmar.` +
-             (p.tipo === "assinatura" ? " É mudança de plano: cancele a assinatura antiga lá." : "") +
-             (p.link ? "" : " Sem link: combine o pagamento pelo WhatsApp."),
+    detalhe: `${oQueFoiPedido(p)} · pediu ${quando(p.criado_em)}. Confira o pagamento antes de confirmar.` +
+             " A cobrança automática está desligada: combine o pagamento pelo WhatsApp.",
     acoes: [
       botao("Confirmar assinatura", "botao-primario",
         (b) => acionar(b, { acao: "confirmar", pedido: p.id }, `Assinatura de ${p.nome} confirmada.`),
@@ -124,8 +133,8 @@ const DESCRICOES = {
         if (!confirmar(`Descartar o pedido de ${p.nome}? Nada muda na licença dele.`)) return;
         acionar(b, { acao: "descartar", pedido: p.id }, "Pedido descartado.");
       }, "O pedido sai da lista (nada muda para o cliente)"),
-      whats(p.telefone, `${ola(p.nome)} Vi o seu pedido de assinatura e queria confirmar se o pagamento na ` +
-                        "InfinitePay deu certo. Posso ajudar em algo?"),
+      whats(p.telefone, `${ola(p.nome)} Vi o seu pedido de assinatura e queria combinar o pagamento com você. ` +
+                        "Posso ajudar em algo?"),
     ],
   }),
 
@@ -139,7 +148,7 @@ const DESCRICOES = {
         (b) => acionar(b, { acao: "em_dia", licenca: m.licenca_id }, `${m.nome} está em dia.`),
         "Tira o aviso e, se estava só para consulta, volta a lançar"),
       whats(m.telefone, `${ola(m.nome)} Passando porque a mensalidade do DumTech Hub não foi confirmada este mês. ` +
-                        "Às vezes é só o cartão que mudou. Quer que eu te mande o link para acertar?"),
+                        "Às vezes é só o cartão que mudou ou ficou sem limite. Posso te ajudar a acertar?"),
     ],
   }),
 

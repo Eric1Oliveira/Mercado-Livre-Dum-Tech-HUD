@@ -48,7 +48,7 @@ from ..core.contacts import ContactsStore
 from ..core.hub_store import HubStore
 from ..core.licensing import LicenseService, modo_local_ligado
 from ..core.pagamentos import PagamentosService
-from ..core.loja import URL_PADRAO, LojaService, e_da_loja, url_compra
+from ..core.loja import URL_PADRAO, LojaService, e_da_loja, url_compra, url_tutoriais
 from ..core.uso import UsoService
 from ..core import atualizacao as nucleo_atualizacao
 from ..core.atualizacao import AtualizacaoService
@@ -551,6 +551,7 @@ class HubWindow(QMainWindow):
         self.home_view.ativar_licenca.connect(lambda: self._go(PAGINA_LICENCA))
         self.home_view.buscar.connect(self.open_palette)
         self.home_view.adquirir.connect(self.abrir_loja)
+        self.home_view.tutoriais.connect(self.abrir_tutoriais)
         self.home_view.abrir_link.connect(self.abrir_anuncio)
         self.home_view.baixar_versao.connect(self._baixar_versao)
         self.home_view.dispensar_versao.connect(self._dispensar_versao)
@@ -605,9 +606,10 @@ class HubWindow(QMainWindow):
         self.config_view.add_secao("Mensagens", "chat", self.mensagens_view)
         self.config_view.add_secao("Backup", "shield", self.backup_view)
         self.about_view = AboutView()
+        self.about_view.tutoriais.connect(self.abrir_tutoriais)
         self.workspace = Workspace()
         self.workspace.close_requested.connect(self.close_app)
-        # "Comprar" de dentro de um modulo em teste gratis
+        # "Fazer upgrade" de dentro de um modulo em teste gratis: os planos abrem com um que tenha ele
         self.workspace.comprar_requested.connect(lambda codigo: self.abrir_loja((codigo,)))
 
         self.stack.addWidget(self.home_view)     # PAGINA_INICIO
@@ -1272,9 +1274,10 @@ class HubWindow(QMainWindow):
         self._go(PAGINA_LICENCA)
 
     def abrir_loja(self, marcar: tuple[str, ...] = ()) -> None:
-        """Abre a loja DumTech no navegador, ja dizendo quem chegou.
+        """O "Upgrade de plano": abre os planos no navegador, ja dizendo quem chegou.
 
-        `marcar`: modulos que ja entram no carrinho (o "Comprar" do teste gratis).
+        `marcar`: modulos que o plano precisa ter (o "Fazer upgrade" de um modulo):
+        a pagina ja abre com o plano mais barato que tem todos eles.
 
         O codigo que identifica o cliente e pedido em segundo plano; se nao
         vier (sem internet, servidor fora), a loja abre do mesmo jeito.
@@ -1291,6 +1294,24 @@ class HubWindow(QMainWindow):
             lambda: self.loja.link(licenca, nome, email, marcar),
             self._abrir_endereco,
             lambda _erro: self._abrir_endereco(url_compra(marcar=marcar)),
+        )
+
+    def abrir_tutoriais(self) -> None:
+        """Os tutoriais em video no navegador, ja liberados.
+
+        A pagina do passo a passo so abre para cliente: o Hub leva o mesmo codigo
+        de 15 minutos do "Upgrade de plano", pedido em segundo plano. Sem ele
+        (sem internet), abre do mesmo jeito e o navegador que ja conhece o
+        cliente deixa entrar.
+        """
+        licenca = self.license_service.current
+        nome = self.launcher.empresa().nome
+        email = self.conta_service.atual.email
+        tasks.executar(
+            self,
+            lambda: self.loja.link_tutoriais(licenca, nome, email),
+            self._abrir_endereco,
+            lambda _erro: self._abrir_endereco(url_tutoriais()),
         )
 
     def conferir_versao(self, forcar: bool = False) -> None:

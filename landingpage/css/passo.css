@@ -3,6 +3,16 @@
    O vídeo é o protagonista; a lista de passos ao lado é clicável e acompanha o que está passando. */
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* a porta: so cliente ve os videos (passo-a-passo/acesso.js) */
+body:not([data-acesso="cliente"]) .passo,
+body:not([data-acesso="cliente"]) [data-so-cliente] { display: none; }
+.conferindo, .porta { display: none; }
+body[data-acesso="conferindo"] .conferindo { display: block; padding: 72px 0; color: var(--tinta-fraca); }
+body[data-acesso="porta"] .porta { display: block; padding: 72px 0 96px; max-width: 760px; }
+.porta h1 { font-size: clamp(2rem, 4.6vw, 3rem); margin: 10px 0 14px; text-wrap: balance; }
+.porta .lede { font-size: 1.08rem; color: var(--tinta-media); max-width: 60ch; }
+.porta-acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .topo nav a[aria-current="page"] { color: var(--tinta); font-weight: 700; }
 
 .passo { padding-bottom: 72px; }

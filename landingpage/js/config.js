@@ -12,6 +12,11 @@ export const CONFIG = {
     "LCJpYXQiOjE3ODc1NTAxMzUsImV4cCI6MjEwMzEyNjEzNX0." +
     "kOvM-Pvau3Es0QD6161LLV3isA4Y7UKWCaKoKnjhQic",
 
+  // Mercado Pago: a Public Key (Suas integracoes > Credenciais). E publica por
+  // natureza: so serve para o cartao virar um token no navegador. TEST-... no
+  // teste, APP_USR-... em producao. Vazio = o site oferece o WhatsApp.
+  MP_PUBLIC_KEY: "APP_USR-d110c534-c9f2-411e-8ef6-274d9f10d95c",
+
   // O WhatsApp que recebe os kits montados (55 + DDD + numero).
   // Vazio = o site nao abre o WhatsApp; ele so confirma o pedido na tela.
   WHATSAPP: "5511978042160",

@@ -7,7 +7,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { admin, cadastro, cartas, rotaDe } from "../mensalidade/nucleo.ts";
+import { admin, assinar, aviso, cadastro, cartas, rotaDe, rotina } from "../mensalidade/nucleo.ts";
+import { createHmac } from "node:crypto";
 
 const NOVA = {
   ok: true, caso: "nova", nome: "Padaria Pão de Ouro", email: "dono@padaria.com.br",
@@ -78,6 +79,38 @@ test("o navegador recebe a MESMA resposta para e-mail novo, repetido e vitalicio
   }
   assert.equal(new Set(respostas).size, 1, `respostas diferentes: ${respostas.join(" | ")}`);
   assert.equal(JSON.parse(respostas[0]).corpo.link, "https://loja.infinitepay.io/x");
+});
+
+test("com o cartao ligado, todo mundo recebe pedido e segredo (o vitalicio, um que nao abre nada)", async () => {
+  const comCartao = { ...NOVA, assinar: true, automatica: true, adicionais: ["AGENDA"], valor: 69.8, link: "" };
+  const respostas = {};
+  for (const caso of ["nova", "ja_tem", "vitalicio", "ja_assina"]) {
+    const pedido = { nova: "22222222-2222-2222-2222-222222222222", ja_tem: "44444444-4444-4444-4444-444444444444" }[caso] ?? null;
+    const amb = ambiente({ ...comCartao, caso, pedido, chave: caso === "vitalicio" ? null : NOVA.chave });
+    const r = await cadastro(amb, { ...CORPO, assinar: true }, "10.0.0.1");
+    assert.equal(r.status, 200, JSON.stringify(r));
+    respostas[caso] = r.corpo;
+    const guardou = amb.chamadas.find((c) => c.funcao === "dumtech_mp_segredo");
+    if (pedido) {
+      assert.equal(r.corpo.pedido, pedido);
+      assert.match(guardou.parametros.p_hash, /^[0-9a-f]{64}$/, "o banco guarda so o hash");
+      assert.ok(!JSON.stringify(guardou).includes(r.corpo.segredo), "o segredo foi ao banco");
+    } else {
+      assert.equal(guardou, undefined, "guardou segredo sem pedido");
+      assert.match(r.corpo.pedido, /^[0-9a-f-]{36}$/);
+    }
+    assert.match(r.corpo.segredo, /^[A-Za-z0-9_-]{40,64}$/);
+  }
+  const formato = (c) => JSON.stringify(Object.keys(c).sort()) + c.valor + c.assinar;
+  assert.equal(new Set(Object.values(respostas).map(formato)).size, 1, "as respostas mudam de formato por caso");
+  assert.equal(new Set(Object.values(respostas).map((c) => c.pedido)).size, 4);
+});
+
+test("quem ja assina recebe o e-mail de que ja assina, sem cobranca dupla", async () => {
+  const amb = ambiente({ ...NOVA, caso: "ja_assina", assinar: true, automatica: true, pedido: null, valor: 59.9 });
+  await cadastro(amb, { ...CORPO, assinar: true }, "10.0.0.1");
+  assert.match(amb.enviados[0].assunto, /já tem uma assinatura/);
+  assert.match(amb.enviados[0].texto, /não cobrar duas vezes/);
 });
 
 test("cada caso recebe o e-mail certo", async () => {
@@ -164,7 +197,7 @@ test("admin chama o banco com o token de quem chamou e manda o e-mail da acao", 
                             ate: "2026-11-10", adicionais: ["AGENDA"], valor: 119.8, mudanca: false });
     const r = await admin(amb, { acao, ...extra }, rpc);
     assert.equal(r.status, 200, `${acao}: ${JSON.stringify(r)}`);
-    assert.deepEqual(rpc.chamadas[0], { funcao, parametros }, acao);
+    assert.deepEqual(rpc.chamadas.find((c) => c.funcao === funcao), { funcao, parametros }, acao);
     assert.equal(amb.enviados.length, 1, `${acao} sem e-mail`);
     assert.match(amb.enviados[0].assunto, assunto, acao);
     assert.equal(r.corpo.email_enviado, true);
@@ -248,7 +281,7 @@ test("a ficha: ajustar, ativar e reabrir chamam o banco certo", async () => {
                             mudou: { valor: { de: 89.9, para: 99.9 } }, modulos: ["VENDAS"] });
     const r = await admin(ambiente(null), { acao, ...extra }, rpc);
     assert.equal(r.status, 200, `${acao}: ${JSON.stringify(r)}`);
-    assert.deepEqual(rpc.chamadas[0], { funcao, parametros }, acao);
+    assert.deepEqual(rpc.chamadas.find((c) => c.funcao === funcao), { funcao, parametros }, acao);
   }
 });
 
@@ -279,4 +312,271 @@ test("a ficha recusa dado torto antes do banco", async () => {
     assert.equal(r.status, 400, `${JSON.stringify(extra)}: ${JSON.stringify(r)}`);
     assert.equal(rpc.chamadas.length, 0);
   }
+});
+
+// ================================================== o Mercado Pago (cartao) ==
+const SEGREDO_WH = "segredo-do-webhook";
+const SEGREDO_ROTINA = "rotina-secreta-1234567890";
+const PEDIDO = "33333333-3333-3333-3333-333333333333";
+const SEGREDO_PEDIDO = "a".repeat(43);
+
+function ambienteMP({ banco = {}, mp = [], comMP = true } = {}) {
+  const chamadas = [];
+  const enviados = [];
+  const mpChamadas = [];
+  return {
+    chamadas, enviados, mpChamadas,
+    site: "https://dumtechsolution.com",
+    whatsapp: "5511978042160",
+    hoje: () => "2026-11-04",
+    segredoWebhook: SEGREDO_WH,
+    segredoRotina: SEGREDO_ROTINA,
+    rpc: async (funcao, parametros) => {
+      chamadas.push({ funcao, parametros });
+      const r = banco[funcao];
+      return typeof r === "function" ? r(parametros) : (r ?? null);
+    },
+    enviarEmail: async (carta) => { enviados.push(carta); return true; },
+    mp: comMP ? {
+      token: "TEST-1",
+      buscar: async (url, init = {}) => {
+        mpChamadas.push({ url, metodo: init.method, corpo: init.body ? JSON.parse(init.body) : null });
+        const r = mp.shift() ?? { status: 500 };
+        return new Response(JSON.stringify(r.corpo ?? {}), { status: r.status ?? 200 });
+      },
+    } : undefined,
+  };
+}
+
+const PEDIDO_ABERTO = { ok: true, pedido: PEDIDO, licenca: UUID, valor: 59.9, plano: "Loja",
+                        modulos: ["VENDAS", "ESTOQUE", "FINANCEIRO", "CLIENTES"], email: "dono@loja.com.br",
+                        nome: "Loja da Ana", tipo: "teste", expira_em: "2026-11-10" };
+const CONFIRMADO = { ok: true, mudou: true, nome: "Loja da Ana", email: "dono@loja.com.br", chave: NOVA.chave,
+                     plano: "Loja", modulos: PEDIDO_ABERTO.modulos, valor: 59.9 };
+
+test("as rotas do cartao", () => {
+  assert.equal(rotaDe("/functions/v1/mensalidade/assinar"), "assinar");
+  assert.equal(rotaDe("/functions/v1/mensalidade/mp"), "mp");
+  assert.equal(rotaDe("/functions/v1/mensalidade/rotina/"), "rotina");
+});
+
+test("assinar: sem o MP configurado, oferece o WhatsApp sem ir ao banco", async () => {
+  const amb = ambienteMP({ comMP: false });
+  const r = await assinar(amb, { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" });
+  assert.equal(r.status, 503);
+  assert.equal(r.corpo.erro, "indisponivel");
+  assert.match(r.corpo.mensagem, /WhatsApp/);
+  assert.equal(amb.chamadas.length, 0);
+});
+
+test("assinar: pedido, segredo ou cartao tortos param antes do banco", async () => {
+  for (const corpo of [
+    { pedido: "x", segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" },
+    { pedido: PEDIDO, segredo: "curto", token: "tok_cartao_123" },
+    { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "<script>" },
+  ]) {
+    const amb = ambienteMP();
+    const r = await assinar(amb, corpo);
+    assert.equal(r.status, 400, JSON.stringify(corpo));
+    assert.equal(amb.chamadas.length, 0);
+    assert.equal(amb.mpChamadas.length, 0);
+  }
+});
+
+test("assinar: cartao aceito confirma na hora, cobra so quando o teste acabaria e manda o e-mail", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_mp_pedido: PEDIDO_ABERTO, dumtech_mp_processando: { ok: true }, dumtech_mp_confirmar: CONFIRMADO },
+    mp: [{ status: 201, corpo: { id: "pre_abc123", status: "authorized" } }],
+  });
+  const r = await assinar(amb, { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" });
+  assert.equal(r.status, 200, JSON.stringify(r));
+  assert.equal(r.corpo.ok, true);
+  assert.deepEqual(amb.chamadas.map((c) => c.funcao),
+    ["dumtech_mp_pedido", "dumtech_mp_processando", "dumtech_mp_confirmar"]);
+  assert.match(amb.chamadas[0].parametros.p_hash, /^[0-9a-f]{64}$/);
+  assert.equal(amb.chamadas[1].parametros.p_ligar, true);
+  // o preco vem do pedido gravado; a 1a cobranca, no dia seguinte ao fim do teste
+  assert.equal(amb.mpChamadas[0].corpo.auto_recurring.transaction_amount, 59.9);
+  assert.equal(amb.mpChamadas[0].corpo.auto_recurring.start_date, "2026-11-11T12:00:00.000-03:00");
+  assert.equal(amb.mpChamadas[0].corpo.payer_email, "dono@loja.com.br");
+  assert.deepEqual(amb.chamadas[2].parametros,
+    { p_pedido: PEDIDO, p_mp: "pre_abc123", p_situacao: "authorized", p_inicio: "2026-11-11" });
+  assert.equal(amb.enviados.length, 1);
+  assert.match(amb.enviados[0].texto, /Mercado Pago/);
+  assert.match(amb.enviados[0].texto, /11\/11\/2026/);
+});
+
+test("assinar: quem ja e assinante (sem teste) comeca a pagar agora", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_mp_pedido: { ...PEDIDO_ABERTO, tipo: "assinatura", expira_em: null },
+             dumtech_mp_processando: { ok: true }, dumtech_mp_confirmar: CONFIRMADO },
+    mp: [{ status: 201, corpo: { id: "pre_abc123", status: "authorized" } }],
+  });
+  await assinar(amb, { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" });
+  assert.equal("start_date" in amb.mpChamadas[0].corpo.auto_recurring, false);
+  assert.equal(amb.chamadas[2].parametros.p_inicio, null);
+});
+
+test("assinar: cartao recusado devolve o pedido e explica sem termo tecnico", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_mp_pedido: PEDIDO_ABERTO, dumtech_mp_processando: { ok: true } },
+    mp: [{ status: 400, corpo: { message: "insufficient_amount" } }],
+  });
+  const r = await assinar(amb, { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" });
+  assert.equal(r.status, 402);
+  assert.equal(r.corpo.erro, "cartao");
+  assert.match(r.corpo.mensagem, /limite/);
+  assert.equal(r.corpo.detalhe, "http_400: insufficient_amount", "o motivo do MP vai junto para o dono achar");
+  const devolveu = amb.chamadas.find((c) => c.funcao === "dumtech_mp_processando" && c.parametros.p_ligar === false);
+  assert.ok(devolveu, "o pedido ficou travado");
+  assert.equal(amb.enviados.length, 0);
+});
+
+test("assinar: dois cliques nao viram duas assinaturas", async () => {
+  const amb = ambienteMP({ banco: { dumtech_mp_pedido: PEDIDO_ABERTO, dumtech_mp_processando: { ok: false } } });
+  const r = await assinar(amb, { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" });
+  assert.equal(r.status, 409);
+  assert.equal(amb.mpChamadas.length, 0);
+});
+
+test("assinar: segredo errado ou pedido vencido vem do banco com frase pronta", async () => {
+  const amb = ambienteMP({ banco: { dumtech_mp_pedido: { ok: false, erro: "pedido", mensagem: "Este pedido não vale mais." } } });
+  const r = await assinar(amb, { pedido: PEDIDO, segredo: SEGREDO_PEDIDO, token: "tok_cartao_123" });
+  assert.equal(r.status, 400);
+  assert.equal(r.corpo.mensagem, "Este pedido não vale mais.");
+  assert.equal(amb.mpChamadas.length, 0);
+});
+
+function avisoAssinado(dataId, pedido = "req-1") {
+  const ts = "1730700000";
+  const v1 = createHmac("sha256", SEGREDO_WH).update(`id:${dataId};request-id:${pedido};ts:${ts};`).digest("hex");
+  return { assinatura: `ts=${ts},v1=${v1}`, pedido };
+}
+
+test("aviso do MP: assinatura errada e recusada sem tocar em nada", async () => {
+  const amb = ambienteMP();
+  const consulta = new URLSearchParams({ type: "subscription_authorized_payment", "data.id": "777" });
+  const r = await aviso(amb, consulta, { assinatura: "ts=1,v1=abc", pedido: "req-1" }, {});
+  assert.equal(r.status, 401);
+  assert.equal(amb.mpChamadas.length, 0);
+  assert.equal(amb.chamadas.length, 0);
+});
+
+test("aviso do MP: parcela paga busca no MP, marca em dia e avisa so quando mudou", async () => {
+  const banco = { dumtech_mp_aplicar: { ok: true, mudou: true, acao: "em_dia", nome: "Ana", email: "ana@loja.com.br" } };
+  const amb = ambienteMP({ banco, mp: [{ corpo: { preapproval_id: "pre_abc123", status: "processed", payment: { status: "approved" } } }] });
+  const consulta = new URLSearchParams({ type: "subscription_authorized_payment", "data.id": "777" });
+  const r = await aviso(amb, consulta, avisoAssinado("777"), { type: "subscription_authorized_payment", data: { id: "nao-confio" } });
+  assert.equal(r.status, 200);
+  assert.equal(amb.mpChamadas[0].url, "https://api.mercadopago.com/authorized_payments/777");
+  assert.deepEqual(amb.chamadas.find((c) => c.funcao === "dumtech_mp_aplicar").parametros,
+    { p_mp: "pre_abc123", p_acao: "em_dia", p_ate: null, p_situacao: null });
+  assert.equal(amb.enviados.length, 1);
+  assert.match(amb.enviados[0].assunto, /em dia/);
+  assert.ok(amb.chamadas.some((c) => c.funcao === "dumtech_mp_aviso"), "aviso nao registrado");
+
+  const quieto = ambienteMP({ banco: { dumtech_mp_aplicar: { ok: true, mudou: false } },
+                              mp: [{ corpo: { preapproval_id: "pre_abc123", payment: { status: "approved" } } }] });
+  await aviso(quieto, consulta, avisoAssinado("777"), {});
+  assert.equal(quieto.enviados.length, 0, "mandou e-mail sem mudanca");
+});
+
+test("aviso do MP: assinatura autorizada confirma o pedido pela referencia", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_mp_confirmar: CONFIRMADO },
+    mp: [{ corpo: { id: "pre_abc123", status: "authorized", external_reference: PEDIDO } }],
+  });
+  const consulta = new URLSearchParams({ type: "subscription_preapproval", "data.id": "pre_abc123" });
+  const r = await aviso(amb, consulta, avisoAssinado("pre_abc123"), {});
+  assert.equal(r.status, 200);
+  assert.deepEqual(amb.chamadas.find((c) => c.funcao === "dumtech_mp_confirmar").parametros,
+    { p_pedido: PEDIDO, p_mp: "pre_abc123", p_situacao: "authorized", p_inicio: null });
+  assert.equal(amb.enviados.length, 1);
+});
+
+test("aviso do MP: cancelada vira encerramento ate o fim do periodo pago", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_mp_aplicar: { ok: true, mudou: true, nome: "Ana", email: "ana@loja.com.br", ate: "2026-12-04" } },
+    mp: [{ corpo: { id: "pre_abc123", status: "cancelled", next_payment_date: "2026-12-04T10:00:00.000-03:00" } }],
+  });
+  const consulta = new URLSearchParams({ type: "subscription_preapproval", "data.id": "pre_abc123" });
+  await aviso(amb, consulta, avisoAssinado("pre_abc123"), {});
+  assert.deepEqual(amb.chamadas.find((c) => c.funcao === "dumtech_mp_aplicar").parametros,
+    { p_mp: "pre_abc123", p_acao: "cancelou", p_ate: "2026-12-04", p_situacao: "cancelled" });
+  assert.match(amb.enviados[0].assunto, /encerrada/);
+});
+
+test("aviso do MP: MP fora do ar devolve 500 para ele mandar de novo", async () => {
+  const amb = ambienteMP({ mp: [{ status: 503 }] });
+  const consulta = new URLSearchParams({ type: "subscription_preapproval", "data.id": "pre_abc123" });
+  const r = await aviso(amb, consulta, avisoAssinado("pre_abc123"), {});
+  assert.equal(r.status, 500);
+});
+
+test("aviso do MP: outros tipos sao ignorados com 200", async () => {
+  const amb = ambienteMP();
+  const consulta = new URLSearchParams({ type: "payment", "data.id": "123" });
+  const r = await aviso(amb, consulta, avisoAssinado("123"), {});
+  assert.equal(r.status, 200);
+  assert.equal(amb.mpChamadas.length, 0);
+});
+
+test("rotina: so com o segredo; confere, lembra e limpa", async () => {
+  let amb = ambienteMP();
+  let r = await rotina(amb, "errado");
+  assert.equal(r.status, 401);
+  assert.equal(amb.chamadas.length, 0);
+
+  amb = ambienteMP({
+    banco: {
+      dumtech_mp_assinaturas: [{ licenca: UUID, mp: "pre_abc123" }, { licenca: UUID, mp: "pre_def456" }],
+      dumtech_mp_aplicar: { ok: true, mudou: true, nome: "Ana", email: "ana@loja.com.br", ate: "2026-11-11" },
+      dumtech_mp_lembretes: [{ licenca: UUID, tipo: "teste_2d", nome: "Bia", email: "bia@loja.com.br", ate: "2026-11-06" }],
+      dumtech_mp_limpar_pedidos: 3,
+    },
+    mp: [{ corpo: { id: "pre_abc123", status: "authorized" } }, { corpo: { id: "pre_def456", status: "paused" } }],
+  });
+  r = await rotina(amb, SEGREDO_ROTINA);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo, { ok: true, conferidas: 2, lembretes: 1, descartados: 3 });
+  const aplicadas = amb.chamadas.filter((c) => c.funcao === "dumtech_mp_aplicar");
+  assert.equal(aplicadas.length, 1, "aplicou na assinatura em dia");
+  assert.equal(aplicadas[0].parametros.p_acao, "falhou");
+  assert.ok(amb.enviados.some((e) => /2 dias/.test(e.assunto)), "sem o lembrete do teste");
+});
+
+test("painel: cancelar quem paga no cartao cancela no MP antes do banco", async () => {
+  const comMP = { ok: true, tipo: "assinatura", mp_assinatura: "pre_abc123", mp_situacao: "authorized", valor: 59.9,
+                  nome: "Ana", email: "ana@loja.com.br", ate: "2026-11-20" };
+  let amb = ambienteMP({ mp: [{ corpo: {} }] });
+  let rpc = rpcDoEric(comMP);
+  let r = await admin(amb, { acao: "cancelou", licenca: UUID }, rpc);
+  assert.equal(r.status, 200, JSON.stringify(r));
+  assert.deepEqual(amb.mpChamadas[0], { url: "https://api.mercadopago.com/preapproval/pre_abc123", metodo: "PUT",
+                                         corpo: { status: "cancelled" } });
+  assert.ok(rpc.chamadas.some((c) => c.funcao === "dumtech_cobranca"));
+
+  // o MP nao confirmou: nada muda no banco
+  amb = ambienteMP({ mp: [{ status: 500 }] });
+  rpc = rpcDoEric(comMP);
+  r = await admin(amb, { acao: "cancelou", licenca: UUID }, rpc);
+  assert.equal(r.status, 502);
+  assert.ok(!rpc.chamadas.some((c) => c.funcao === "dumtech_cobranca"), "mexeu no banco sem o MP");
+
+  // valor novo vai ao MP; o mesmo valor nao
+  amb = ambienteMP({ mp: [{ corpo: {} }] });
+  await admin(amb, { acao: "ajustar", licenca: UUID, valor: 69.9 }, rpcDoEric(comMP));
+  assert.deepEqual(amb.mpChamadas[0].corpo, { auto_recurring: { transaction_amount: 69.9, currency_id: "BRL" } });
+  amb = ambienteMP();
+  await admin(amb, { acao: "ajustar", licenca: UUID, valor: 59.9 }, rpcDoEric(comMP));
+  assert.equal(amb.mpChamadas.length, 0);
+});
+
+test("painel: status do Mercado Pago so para o admin", async () => {
+  let r = await admin(ambienteMP(), { acao: "mp_status" }, rpcDoEric({ code: "42501" }, 403));
+  assert.equal(r.status, 403);
+  r = await admin(ambienteMP({ mp: [{ corpo: { id: 1, nickname: "DUMTECH" } }] }), { acao: "mp_status" }, rpcDoEric({ ok: false }));
+  assert.deepEqual(r.corpo, { ok: true, configurado: true, conta: "DUMTECH", teste: true, webhook: true, rotina: true });
+  r = await admin(ambienteMP({ comMP: false }), { acao: "mp_status" }, rpcDoEric({ ok: false }));
+  assert.equal(r.corpo.configurado, false);
 });

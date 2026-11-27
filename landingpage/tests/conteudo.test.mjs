@@ -59,6 +59,16 @@ test("os marcadores trocam pelo valor de agora", () => {
   assert.equal(preencher("{desconhecido} fica", valores), "{desconhecido} fica");
 });
 
+test("{preco_inicial}: o plano mais barato a venda (sem plano, a base)", () => {
+  const semQuebra = (texto) => texto.replace(/ /g, " ");
+  const comPlanos = valoresDosMarcadores({ precoBase: 39.8, diasTeste: 8, computadores: 1,
+                                           planos: [{ preco: 119.9 }, { preco: 59.9 }, { preco: "torto" }] });
+  assert.equal(semQuebra(preencher("Planos a partir de {preco_inicial} por mês.", comPlanos)),
+               "Planos a partir de R$ 59,90 por mês.");
+  assert.equal(semQuebra(valoresDosMarcadores({ precoBase: 39.8, diasTeste: 8, computadores: 1 }).preco_inicial),
+               "R$ 39,80");
+});
+
 test("a pre-visualizacao do painel vale por 2 horas", () => {
   const armazem = new Map();
   const guardar = (dados) => armazem.set(CHAVE_PREVIA, JSON.stringify(dados));

@@ -1,5 +1,5 @@
 {
- "duracao": 19.1,
+ "duracao": 19.0,
  "passos": [
   {
    "t": 2.8,
@@ -14,7 +14,7 @@
    "texto": "Selecione a conta que foi paga"
   },
   {
-   "t": 8.1,
+   "t": 8.2,
    "texto": "Clique em Receber / pagar"
   },
   {

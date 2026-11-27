@@ -1,36 +1,36 @@
 {
- "duracao": 35.6,
+ "duracao": 35.3,
  "passos": [
   {
-   "t": 2.9,
+   "t": 2.8,
    "texto": "Abra Orçamentos"
   },
   {
-   "t": 4.9,
+   "t": 4.8,
    "texto": "Vá na lista de propostas"
   },
   {
-   "t": 6.8,
+   "t": 6.7,
    "texto": "Clique em Nova proposta"
   },
   {
-   "t": 8.6,
+   "t": 8.5,
    "texto": "Para quem é a proposta"
   },
   {
-   "t": 11.0,
+   "t": 10.8,
    "texto": "Adicione os itens: do estoque, o preço já vem"
   },
   {
-   "t": 23.6,
+   "t": 23.5,
    "texto": "Condições de pagamento"
   },
   {
-   "t": 26.5,
+   "t": 26.3,
    "texto": "Salve a proposta"
   },
   {
-   "t": 28.7,
+   "t": 28.5,
    "texto": "Documento gera o PDF com a sua marca"
   }
  ]

@@ -1,12 +1,12 @@
 {
- "duracao": 22.1,
+ "duracao": 21.9,
  "passos": [
   {
-   "t": 2.9,
+   "t": 2.8,
    "texto": "O Início mostra o dia inteiro da sua empresa"
   },
   {
-   "t": 7.0,
+   "t": 6.9,
    "texto": "Cada módulo é uma aba aqui em cima"
   },
   {
@@ -14,11 +14,11 @@
    "texto": "Clique na aba para trocar de módulo"
   },
   {
-   "t": 11.7,
+   "t": 11.6,
    "texto": "A aba Início volta para o resumo do dia"
   },
   {
-   "t": 14.0,
+   "t": 13.9,
    "texto": "Ctrl + K abre a busca de qualquer lugar"
   }
  ]

@@ -239,6 +239,9 @@ class CaixaView(QWidget):
 
     # ------------------------------------------------------------------- acoes
     def _abrir_ou_fechar(self) -> None:
+        # a OS e o Financeiro poem dinheiro na gaveta com esta tela parada na
+        # frente: o esperado da janela tem que ser o mesmo que o fechamento grava
+        self.refresh()
         if self.conferencia.caixa is None:
             dialogo = AbrirCaixaDialog(self.repository, self)
             if dialogo.exec():
