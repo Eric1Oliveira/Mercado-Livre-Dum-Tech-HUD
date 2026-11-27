@@ -530,7 +530,15 @@ class HubLicenciadoTestCase(LicencaBase):
         self.assertEqual(list(self.hub._app_items), ["estoque"])
 
     def test_comprar_outro_aplicativo_e_verificar(self) -> None:
+        from PySide6.QtCore import QThreadPool
+
         self.hub.license_view._ativacao_concluida(self.service.activate(CHAVE))
+        # A ativacao dispara a conferencia de rede em segundo plano (_tarefas_de_rede),
+        # que grava a licenca. Comprar outro modulo vem depois dela, nunca no mesmo
+        # instante: sem esperar, a conferencia antiga gravava por cima da nova (ou a
+        # tela relia o arquivo no meio da gravacao) e o teste falhava conforme a vez.
+        QThreadPool.globalInstance().waitForDone(8000)
+        self.app.processEvents()
         self.gateway.apps = ("estoque", "agenda")
 
         self.hub.license_view._verificacao_concluida(self.service.verify())
