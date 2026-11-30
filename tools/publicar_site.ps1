@@ -142,6 +142,24 @@ if (Test-Path $celularNovo) {
   }
 }
 
+# Stubs de redirect para diretorios legados que ainda existem no servidor.
+# O painel tem seu proprio .htaccess com RewriteEngine On, o que impede a regra
+# de redirect do root de funcionar. Sobrescrevemos com um redirect direto.
+# Os demais diretorios legados (guia/, agendar/ etc.) nao tinham .htaccess
+# proprio e por isso o root ja os redireciona corretamente.
+$stubRedirect = @'
+# Redireciona todo o trafego deste caminho legado para /dumtechhub/.
+# NUNCA REMOVER: clientes antigos ainda acessam este endereco.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^ /dumtechhub%{REQUEST_URI} [L,R=301]
+</IfModule>
+'@
+$pastasPainel = Join-Path $saida "painel"
+New-Item -ItemType Directory -Force $pastasPainel | Out-Null
+$stubRedirect | Set-Content (Join-Path $pastasPainel ".htaccess") -Encoding UTF8
+
 # As paginas por kit (/kit/comercio/...) vendiam o kit vitalicio. Desde a
 # mensalidade (03/11/2026) elas nao sao mais geradas: o .htaccess leva o link
 # antigo ao plano da pagina inicial. tools/paginas_de_kit.mjs fica guardado.
