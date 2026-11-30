@@ -114,10 +114,32 @@ New-Item -ItemType Directory -Force $saida | Out-Null
 $fora = @("tests", "servidor.mjs", "package.json", "README.md", "node_modules", "_headers", "netlify.toml")
 
 Write-Host "1/5  Loja..." -ForegroundColor Cyan
+# O Hub vive em /dumtechhub/ - a raiz fica livre para a landing institucional.
+$hub = Join-Path $saida "dumtechhub"
+New-Item -ItemType Directory -Force $hub | Out-Null
 Get-ChildItem landingpage -Force | Where-Object { $fora -notcontains $_.Name } |
-  ForEach-Object { Copy-Item $_.FullName (Join-Path $saida $_.Name) -Recurse -Force }
-if (-not (Test-Path (Join-Path $saida ".htaccess"))) {
+  ForEach-Object { Copy-Item $_.FullName (Join-Path $hub $_.Name) -Recurse -Force }
+if (-not (Test-Path (Join-Path $hub ".htaccess"))) {
   throw "O .htaccess da loja nao entrou no pacote - sem ele o site sobe sem https nem tipos certos."
+}
+# O .htaccess na RAIZ tambem precisa estar la (www, https, redirects 301 dos
+# caminhos antigos). E o mesmo arquivo - copiamos para a raiz do build.
+Copy-Item (Join-Path $hub ".htaccess") (Join-Path $saida ".htaccess") -Force
+
+# Celular: servido nos dois caminhos (novo /dumtechhub/celular/ + legado /celular/)
+# porque a Service Worker tem escopo fixo e perderia o cache offline com um redirect.
+$celularNovo  = Join-Path $hub "celular"
+$celularVelho = Join-Path $saida "celular"
+if (Test-Path $celularNovo) {
+  Copy-Item $celularNovo $celularVelho -Recurse -Force
+  # O manifest na copia legada mantém o id antigo (/celular/) para que o PWA
+  # ja instalado continue sendo reconhecido pelo browser.
+  $manifestVelho = Join-Path $celularVelho "manifest.webmanifest"
+  if (Test-Path $manifestVelho) {
+    (Get-Content $manifestVelho -Raw -Encoding UTF8) `
+      -replace '"/dumtechhub/celular/"', '"/celular/"' |
+      Set-Content $manifestVelho -Encoding UTF8
+  }
 }
 
 # As paginas por kit (/kit/comercio/...) vendiam o kit vitalicio. Desde a
@@ -126,10 +148,10 @@ if (-not (Test-Path (Join-Path $saida ".htaccess"))) {
 
 # o titulo e a descricao publicados em Textos do site (painel) vao para o HTML:
 # e o que o Google e a previa do WhatsApp leem. Nunca derruba a publicacao.
-node (Join-Path $raiz "tools/textos_publicados.mjs") $saida
+node (Join-Path $raiz "tools/textos_publicados.mjs") $hub
 
 Write-Host "2/5  Painel..." -ForegroundColor Cyan
-$painel = Join-Path $saida "painel"
+$painel = Join-Path $hub "painel"
 New-Item -ItemType Directory -Force $painel | Out-Null
 Get-ChildItem painel -Force | Where-Object { $fora -notcontains $_.Name } |
   ForEach-Object { Copy-Item $_.FullName (Join-Path $painel $_.Name) -Recurse -Force }
@@ -138,20 +160,20 @@ if (-not (Test-Path (Join-Path $painel ".htaccess"))) {
 }
 
 Write-Host "3/5  Instalador e guia em PDF..." -ForegroundColor Cyan
-Copy-Item $instalador (Join-Path $saida "baixar\DumTech-Hub-Setup.exe") -Force
+Copy-Item $instalador (Join-Path $hub "baixar\DumTech-Hub-Setup.exe") -Force
 # Instaladores com a versao no nome (tools\lancar_versao.ps1 guarda em build\versoes).
 # E para eles que o botao "Atualizar" do Hub aponta: um endereco por versao nunca
 # troca de conteudo, entao o SHA cadastrado e o arquivo no ar nao se desencontram.
 $versoes = Join-Path $raiz "build\versoes"
 if (Test-Path $versoes) {
   Get-ChildItem $versoes -Filter "DumTech-Hub-Setup-*.exe" |
-    ForEach-Object { Copy-Item $_.FullName (Join-Path $saida "baixar\$($_.Name)") -Force }
+    ForEach-Object { Copy-Item $_.FullName (Join-Path $hub "baixar\$($_.Name)") -Force }
 }
 $edge = @("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "C:\Program Files\Microsoft\Edge\Application\msedge.exe") |
   Where-Object { Test-Path $_ } | Select-Object -First 1
-$pdf = Join-Path $saida "guia\Guia-DumTech-Hub.pdf"
+$pdf = Join-Path $hub "guia\Guia-DumTech-Hub.pdf"
 # guia\pdf.html e o documento feito para o PDF (A4, telas reais, sem contato fora do ML)
-$pagina = "file:///" + ((Join-Path $saida "guia\pdf.html") -replace "\\", "/")
+$pagina = "file:///" + ((Join-Path $hub "guia\pdf.html") -replace "\\", "/")
 # Start-Process: o Edge escreve avisos inofensivos no stderr, que o
 # ErrorActionPreference=Stop confundiria com erro
 $lixo = Join-Path $env:TEMP "dumtech-edge-pdf.log"
@@ -167,7 +189,7 @@ while (-not (Test-Path $pdf) -and $espera -lt 30) { Start-Sleep -Milliseconds 50
 if (-not (Test-Path $pdf)) { throw "O Edge nao gerou o PDF do guia." }
 Copy-Item $pdf (Join-Path $raiz "build\dist\Guia-DumTech-Hub.pdf") -Force
 
-$tamanho = "{0:N1} MB" -f ((Get-Item (Join-Path $saida "baixar\DumTech-Hub-Setup.exe")).Length / 1MB)
+$tamanho = "{0:N1} MB" -f ((Get-Item (Join-Path $hub "baixar\DumTech-Hub-Setup.exe")).Length / 1MB)
 Write-Host "     instalador $tamanho, guia $("{0:N0} KB" -f ((Get-Item $pdf).Length / 1KB))"
 
 if ($SemPublicar) { Write-Host "Montado em build\site (sem publicar)." -ForegroundColor Yellow; return }
@@ -350,7 +372,7 @@ Write-Host "5/5  Conferindo o que ficou no ar..." -ForegroundColor Cyan
 # uma batida so: se o .htaccess nao estiver valendo, isto aparece agora e nao
 # depois, no cliente. (Ignora erro de rede: conferir e bonus, nao o publicar.)
 try {
-  $r = Invoke-WebRequest -Uri "https://dumtechsolution.com/" -UseBasicParsing -MaximumRedirection 3 -TimeoutSec 20
+  $r = Invoke-WebRequest -Uri "https://dumtechsolution.com/dumtechhub/" -UseBasicParsing -MaximumRedirection 3 -TimeoutSec 20
   if ($r.StatusCode -ne 200) { Write-Host "     a loja respondeu $($r.StatusCode)" -ForegroundColor Yellow }
 } catch {
   Write-Host "     nao consegui abrir a loja agora: $($_.Exception.Message)" -ForegroundColor Yellow
@@ -358,7 +380,7 @@ try {
 
 Write-Host ""
 Write-Host "No ar:" -ForegroundColor Green
-Write-Host "  Loja:        https://dumtechsolution.com/"
-Write-Host "  Baixar:      https://dumtechsolution.com/baixar/"
-Write-Host "  Guia (PDF):  https://dumtechsolution.com/guia/Guia-DumTech-Hub.pdf"
-Write-Host "  Painel:      https://dumtechsolution.com/painel/"
+Write-Host "  Loja:        https://dumtechsolution.com/dumtechhub/"
+Write-Host "  Baixar:      https://dumtechsolution.com/dumtechhub/baixar/"
+Write-Host "  Guia (PDF):  https://dumtechsolution.com/dumtechhub/guia/Guia-DumTech-Hub.pdf"
+Write-Host "  Painel:      https://dumtechsolution.com/dumtechhub/painel/"
