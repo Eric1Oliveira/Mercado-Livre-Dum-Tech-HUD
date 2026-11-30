@@ -36,11 +36,11 @@ logger = logging.getLogger(__name__)
 #: SEMPRE sem "www": e este host que `core/versao.py` exige no endereco de
 #: atualizacao, e que a Edge Function `checkout` usa no CORS. O .htaccess da
 #: loja redireciona www -> raiz justamente para os tres combinarem.
-URL_PADRAO = "https://dumtechsolution.com"
+URL_PADRAO = "https://dumtechsolution.com/dumtechhub"
 
 #: onde o cliente pede ajuda e le o passo a passo (tela Sobre do Hub)
 WHATSAPP_SUPORTE = "5511978042160"
-URL_GUIA = "https://dumtechsolution.com/guia/"
+URL_GUIA = "https://dumtechsolution.com/dumtechhub/guia/"
 
 #: os tutoriais em video (desde a 1.14): a pagina so abre para cliente, entao
 #: o Hub leva o mesmo codigo de 15 minutos do "Upgrade de plano"

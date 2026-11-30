@@ -55,16 +55,16 @@ class EnderecoTestCase(unittest.TestCase):
 
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(
-            os.environ, {"DUMTECH_URL_LOJA": "https://dumtechsolution.com"}))
+            os.environ, {"DUMTECH_URL_LOJA": "https://dumtechsolution.com/dumtechhub"}))
 
     def test_endereco_da_loja_passa(self) -> None:
-        for bom in ("https://dumtechsolution.com/baixar/",
-                    "https://DUMTECHSOLUTION.com/baixar/DumTech-Hub-Setup.exe"):
+        for bom in ("https://dumtechsolution.com/dumtechhub/baixar/",
+                    "https://DUMTECHSOLUTION.com/dumtechhub/baixar/DumTech-Hub-Setup.exe"):
             self.assertEqual(endereco_confiavel(bom), bom)
 
     def test_qualquer_outro_endereco_cai_no_padrao(self) -> None:
         for golpe in ("https://dumtechsolution.com.golpe.com/x.exe",
-                      "http://dumtechsolution.com/baixar/",   # sem https
+                      "http://dumtechsolution.com/dumtechhub/baixar/",   # sem https
                       "https://mega.nz/instalador.exe",
                       "javascript:alert(1)", "", None):
             self.assertEqual(endereco_confiavel(golpe, "PADRAO"), "PADRAO", golpe)
