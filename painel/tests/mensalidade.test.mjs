@@ -47,6 +47,15 @@ test("o historico em portugues de gente", () => {
                /Pediu para assinar o plano Salão por R\$ 99,90 com o cupom PARCEIRO10/);
   assert.match(descreverEvento({ tipo: "falhou", detalhe: { ate: "2026-11-10" } }).titulo, /10\/11\/2026/);
   assert.equal(descreverEvento({ tipo: "qualquer" }).titulo, "qualquer");
+
+  // cancelou sozinho pelo site: o painel mostra quem foi e o motivo
+  const peloSite = descreverEvento({ tipo: "cancelou", detalhe: { ate: "2026-12-04", pelo: "cliente", motivo: "Ficou caro para mim" } });
+  assert.match(peloSite.titulo, /pelo cliente, no site/);
+  assert.match(peloSite.titulo, /04\/12\/2026/);
+  assert.equal(peloSite.detalhe, "Motivo: Ficou caro para mim");
+  assert.equal(descreverEvento({ tipo: "cancelou", detalhe: { pelo: "cliente" } }).detalhe, "", "sem motivo, sem linha");
+  assert.doesNotMatch(descreverEvento({ tipo: "cancelou", detalhe: { ate: "2026-12-04" } }).titulo, /cliente/,
+                      "cancelado pelo painel continua como antes");
 });
 
 test("a ficha manda so o que mudou", () => {

@@ -57,6 +57,10 @@ const TITULOS = {
 export function descreverEvento(evento) {
   const d = evento?.detalhe ?? {};
   const titulo = TITULOS[evento?.tipo]?.(d) ?? String(evento?.tipo ?? "");
+  // cancelamento feito pelo proprio cliente, no site: quem foi e o motivo que ele deu
+  if (evento?.tipo === "cancelou" && d.pelo === "cliente") {
+    return { titulo: `${titulo} pelo cliente, no site`, detalhe: d.motivo ? `Motivo: ${d.motivo}` : "" };
+  }
   if (evento?.tipo !== "ajustou") return { titulo, detalhe: "" };
   const partes = [];
   if (d.modulos) {

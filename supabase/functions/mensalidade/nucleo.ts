@@ -20,6 +20,7 @@
 
 import { hashSegredo, novoSegredo } from "../checkout/nucleo.ts";
 import { emailValido, uuidValido } from "../enviar-chave/nucleo.ts";
+import { type Bloco, montarCarta } from "../_compartilhado/carta.ts";
 import {
   type MP, acaoDoAviso, assinaturaConfere, buscarAssinatura, buscarParcela, cancelarAssinatura, criarAssinatura,
   iguais, mudarValor, quemSou,
@@ -48,7 +49,7 @@ type Dados = Record<string, any>;
 
 const SEGREDO_PEDIDO = /^[A-Za-z0-9_-]{40,64}$/;
 const TOKEN_CARTAO = /^[A-Za-z0-9_-]{8,200}$/;
-const ROTAS = ["cadastro", "admin", "assinar", "mp", "rotina"] as const;
+const ROTAS = ["cadastro", "admin", "assinar", "mp", "rotina", "cancelar"] as const;
 export type Rota = typeof ROTAS[number] | "";
 
 /** Hoje no Brasil (UTC-3), AAAA-MM-DD. */
@@ -280,6 +281,85 @@ async function registrar(amb: Ambiente, tipo: string, recurso: string, resultado
     .catch(() => null);
 }
 
+// ================================================================ cancelar ==
+// O cliente cancela sozinho, pelo site (/assinatura/). Tres etapas:
+//   pedir     o e-mail vira um link (so o hash do codigo fica no banco). A
+//             resposta e a MESMA com ou sem assinatura: ninguem descobre quem e cliente.
+//   ver       o link mostra plano, valor e ate quando funciona.
+//   confirmar cancela no Mercado Pago PRIMEIRO; so com o "ok" dele o banco
+//             encerra (na data da proxima cobranca: o mes pago vale ate o fim).
+const LINK_INVALIDO = "Este link não é válido. Peça um novo na página de cancelamento.";
+
+export async function cancelar(amb: Ambiente, corpo: Dados): Promise<Resposta> {
+  const etapa = String(corpo.etapa ?? "");
+  if (etapa === "pedir") return pedirCancelamento(amb, corpo);
+  if (etapa !== "ver" && etapa !== "confirmar") return recusa(400, "etapa", "Pedido inválido.");
+
+  const codigo = String(corpo.codigo ?? "");
+  if (!SEGREDO_PEDIDO.test(codigo)) return recusa(400, "invalido", LINK_INVALIDO);
+  const hash = await hashSegredo(codigo);
+  const v = await amb.rpc("dumtech_cancelar_ver", { p_hash: hash });
+  if (!v) return recusa(502, "servidor", "Não conseguimos falar com a DumTech agora. Tente de novo em instantes.");
+  if (!v.ok) return recusa(400, String(v.erro ?? "invalido"), String(v.mensagem ?? LINK_INVALIDO));
+  if (v.ja_cancelada) {
+    return recusa(409, "ja_cancelada", "Esta assinatura já está cancelada. Nenhuma nova cobrança será feita.");
+  }
+
+  const ate = await ateQuandoFunciona(amb, v);
+  if (etapa === "ver") {
+    return { status: 200, corpo: { ok: true, nome: String(v.nome ?? ""), plano: plano(v), valor: v.valor ?? null,
+                                   tipo: String(v.tipo ?? ""), ate, cartao: Boolean(v.mp_assinatura) } };
+  }
+
+  const motivo = String(corpo.motivo ?? "").trim().slice(0, 500);
+  if (v.mp_assinatura) {
+    if (!amb.mp) {
+      return recusa(503, "indisponivel",
+        "Não conseguimos cancelar a cobrança no cartão agora. Chame a gente no WhatsApp que a gente resolve na hora.");
+    }
+    const cancelou = await cancelarAssinatura(amb.mp, String(v.mp_assinatura)).catch(() => false);
+    if (!cancelou) {
+      return recusa(502, "mp", "O Mercado Pago não confirmou o cancelamento. Nada mudou: tente de novo em instantes.");
+    }
+  }
+
+  const c = await amb.rpc("dumtech_cancelar_concluir", { p_hash: hash, p_motivo: motivo, p_ate: ate });
+  if (!c?.ok) {
+    if (v.mp_assinatura) {
+      // a cobranca ja parou no MP: o aviso dele encerra a licenca daqui a pouco
+      await registrar(amb, "cancelar", String(v.mp_assinatura), "", `concluir: ${c?.erro ?? "sem resposta do banco"}`);
+      return { status: 200, corpo: { ok: true, ate } };
+    }
+    return recusa(502, "servidor", "Não conseguimos concluir agora. Tente de novo em instantes.");
+  }
+  await avisarCliente(amb, cartas.cancelou, { ...c, ate: c.ate ?? ate });
+  return { status: 200, corpo: { ok: true, ate: c.ate ?? ate } };
+}
+
+async function pedirCancelamento(amb: Ambiente, corpo: Dados): Promise<Resposta> {
+  const email = String(corpo.email ?? "").trim().toLowerCase();
+  if (!emailValido(email)) return recusa(400, "email_invalido", "Confira o e-mail: ele parece incompleto.");
+  if (!amb.enviarEmail) {
+    return recusa(503, "indisponivel",
+      "O envio de e-mail está fora do ar agora. Chame a gente no WhatsApp que a gente cancela para você na hora.");
+  }
+  const codigo = novoSegredo();
+  const r = await amb.rpc("dumtech_cancelar_pedir", { p_email: email, p_hash: await hashSegredo(codigo) });
+  if (!r) return recusa(502, "servidor", "Não conseguimos falar com a DumTech agora. Tente de novo em instantes.");
+  if (!r.ok && r.erro === "muitas_tentativas") return recusa(429, "muitas_tentativas", String(r.mensagem ?? ""));
+  if (r.ok && r.enviar) await avisarCliente(amb, cartas.pedidoCancelamento, { ...r, codigo });
+  return { status: 200, corpo: { ok: true } };
+}
+
+/** Mensalidade no cartao: o dia da proxima cobranca (o mes pago vale ate la). Teste: o fim do teste. */
+async function ateQuandoFunciona(amb: Ambiente, v: Dados): Promise<string | null> {
+  const padrao = /^\d{4}-\d{2}-\d{2}/.test(String(v.ate_padrao ?? "")) ? String(v.ate_padrao).slice(0, 10) : null;
+  if (v.tipo !== "assinatura" || !v.mp_assinatura || !amb.mp) return padrao;
+  const r = await buscarAssinatura(amb.mp, String(v.mp_assinatura)).catch(() => null);
+  const hoje = (amb.hoje ?? hojeNoBrasil)();
+  return r?.proxima && r.proxima >= hoje ? r.proxima : padrao;
+}
+
 // ================================================================= rotina ==
 /** Uma vez por dia: conferencia no MP, lembrete do fim do teste e limpeza. */
 export async function rotina(amb: Ambiente, segredo: string): Promise<Resposta> {
@@ -451,10 +531,6 @@ function recusa(status: number, erro: string, mensagem: string): Resposta {
 }
 
 // ================================================================== textos ==
-const escapar = (texto: unknown) =>
-  String(texto ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-
 function dataCurta(valor: unknown): string {
   const [ano, mes, dia] = String(valor ?? "").slice(0, 10).split("-");
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : "";
@@ -462,15 +538,6 @@ function dataCurta(valor: unknown): string {
 
 const dinheiro = (valor: unknown) =>
   `R$ ${Number(valor ?? 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
-
-function primeiroNome(nome: unknown): string {
-  return String(nome ?? "").trim().split(/\s+/)[0] ?? "";
-}
-
-function telefoneLegivel(whatsapp: string): string {
-  const d = whatsapp.replace(/\D/g, "").replace(/^55/, "");
-  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : whatsapp;
-}
 
 /** "Agenda e Ordem de Serviço" */
 function lista(codigos: unknown): string {
@@ -487,51 +554,11 @@ function plano(dados: Dados): string {
   return extras ? `Vendas, Estoque e Financeiro, mais ${extras}` : "Vendas, Estoque e Financeiro";
 }
 
-type Bloco = { p?: string; chave?: string; botao?: { texto: string; link: string }; passos?: string[] };
-
-/** Monta o texto puro e o HTML a partir dos mesmos blocos (assim os dois nunca divergem). */
-function carta(amb: Ambiente, dados: Dados, assunto: string, titulo: string, blocos: Bloco[]): Carta {
-  const nome = primeiroNome(dados.nome);
-  const ola = nome ? `Olá, ${nome}!` : "Olá!";
-  const contato = `Qualquer dúvida, é só responder este e-mail ou chamar a gente no WhatsApp: ${telefoneLegivel(amb.whatsapp)}.`;
-
-  const texto: string[] = [ola, ""];
-  for (const b of blocos) {
-    if (b.p) texto.push(b.p, "");
-    if (b.chave) texto.push(`Sua chave: ${b.chave}`, "");
-    if (b.passos) texto.push(...b.passos.map((passo, i) => `${i + 1}. ${passo}`), "");
-    if (b.botao) texto.push(`${b.botao.texto}: ${b.botao.link}`, "");
-  }
-  texto.push(contato, "", "Equipe DumTech");
-
-  const corpo = blocos.map((b) => {
-    if (b.p) return `<p style="margin:0 0 14px">${escapar(b.p)}</p>`;
-    if (b.chave) {
-      return `<div style="font-size:12px;color:#75758a;margin:4px 0 6px">Sua chave</div>
-<div style="font-family:Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:.06em;background:#f1effe;color:#3b2aa8;border-radius:10px;padding:14px 16px;text-align:center;margin:0 0 16px">${escapar(b.chave)}</div>`;
-    }
-    if (b.passos) {
-      return `<ol style="margin:0 0 16px;padding-left:20px">${b.passos.map((passo) => `<li style="margin:0 0 6px">${escapar(passo)}</li>`).join("")}</ol>`;
-    }
-    if (b.botao) {
-      return `<p style="margin:4px 0 18px"><a href="${escapar(b.botao.link)}" style="display:inline-block;background:#7353F6;color:#ffffff;text-decoration:none;font-weight:700;border-radius:10px;padding:12px 20px">${escapar(b.botao.texto)}</a></p>`;
-    }
-    return "";
-  }).join("\n");
-
-  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f6f6f9;font-family:Segoe UI,Arial,sans-serif;color:#1d1d29">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#ffffff;border:1px solid #e6e6ee;border-radius:16px">
-<tr><td style="padding:28px 28px 6px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7353F6">DumTech</div>
-<h1 style="margin:10px 0 0;font-size:22px;line-height:1.3">${escapar(titulo)}</h1></td></tr>
-<tr><td style="padding:18px 28px 26px;font-size:15px;line-height:1.6;color:#3a3a4c">
-<p style="margin:0 0 14px">${escapar(ola)}</p>
-${corpo}
-<p style="margin:8px 0 0;color:#5a5a6e">${escapar(contato)}</p>
-<p style="margin:14px 0 0;color:#5a5a6e">Equipe DumTech</p></td></tr>
-</table></td></tr></table></body></html>`;
-
-  return { assunto, texto: texto.join("\n"), html };
+/** Monta o e-mail no molde da DumTech (_compartilhado/carta.ts): texto e HTML dos mesmos blocos. */
+function carta(amb: Ambiente, dados: Dados, etiqueta: string, assunto: string, titulo: string,
+               blocos: Bloco[], previa = ""): Carta {
+  return montarCarta({ assunto, etiqueta, titulo, nome: String(dados.nome ?? ""), blocos, previa,
+                       whatsapp: amb.whatsapp, site: amb.site });
 }
 
 function blocoDaAssinatura(dados: Dados, amb: Ambiente): Bloco[] {
@@ -554,129 +581,145 @@ function blocoDaAssinatura(dados: Dados, amb: Ambiente): Bloco[] {
   ];
 }
 
-const passosParaComecar = (amb: Ambiente) => [
-  `Baixe o DumTech Hub para Windows: ${amb.site}/baixar/`,
+const passosParaComecar = (_amb: Ambiente) => [
+  "Baixe e instale o DumTech Hub no computador (o botão está logo abaixo).",
   "Abra o programa, informe o seu nome e o seu e-mail e cole a chave quando ele pedir.",
   "Pronto: os módulos aparecem na hora, e tudo funciona mesmo sem internet.",
 ];
 
+/** O recado do canhoto da chave: o que a pessoa precisa saber sobre ela. */
+const GUARDE = "Guarde com carinho: ela é sua e vale para ativar o programa em qualquer computador.";
+const IGNORE = "Não foi você que fez esse pedido? Pode ignorar este e-mail com tranquilidade: nada muda.";
+
+/** Onde o cliente cancela sozinho (pagina /assinatura/ do site). */
+const paginaDaAssinatura = (amb: Ambiente) => `${amb.site}/assinatura/`;
+
 export const cartas = {
   boasVindas(dados: Dados, amb: Ambiente): Carta {
     const dias = Number(dados.dias_teste ?? 7);
-    return carta(amb, dados, "Seu teste grátis da DumTech começou", "Seu teste grátis começou!", [
-      { p: `Que bom ter você por aqui. O seu teste do DumTech Hub já está liberado: são ${dias} dias com todos os módulos, sem cartão e sem compromisso.` },
-      { chave: String(dados.chave ?? "") },
-      { p: "Para começar é bem simples:" },
+    return carta(amb, dados, "Teste grátis", "Seu teste grátis da DumTech começou", "Seu teste grátis começou", [
+      { p: `Que alegria ter você com a gente! O seu teste do DumTech Hub já está liberado: são ${dias} dias com tudo funcionando, sem cartão e sem compromisso.` },
+      { chave: String(dados.chave ?? ""), nota: GUARDE },
+      { p: "Para começar, são só três passos:" },
       { passos: passosParaComecar(amb) },
-      { p: `O seu teste vai até ${dataCurta(dados.ate)}. Até lá, use à vontade: tudo o que você lançar fica guardado no seu computador.` },
+      { botao: { texto: "Baixar o DumTech Hub", link: `${amb.site}/baixar/` } },
+      { resumo: [["Seu teste vai até", dataCurta(dados.ate)]] },
+      { p: "Use à vontade: tudo o que você lançar fica guardado no seu computador." },
       ...blocoDaAssinatura(dados, amb),
-    ]);
+    ], "A sua chave está aqui dentro, junto com o passo a passo para começar.");
   },
 
   jaTem(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "A sua chave da DumTech", "Aqui está a sua chave", [
-      { p: "Recebemos um pedido no site com este e-mail, e você já tem uma chave da DumTech. Ela continua a mesma:" },
-      { chave: String(dados.chave ?? "") },
-      { p: "Para usar, abra o DumTech Hub, entre em Licença, cole a chave e clique em Ativar. Se ainda não tem o programa, baixe aqui:" },
+    return carta(amb, dados, "Licença", "Aqui está a sua chave da DumTech", "Aqui está a sua chave", [
+      { p: "Recebemos um pedido no site com este e-mail e vimos que você já tem uma chave da DumTech. Ela continua a mesma:" },
+      { chave: String(dados.chave ?? ""), nota: GUARDE },
+      { p: "Para usar, abra o DumTech Hub, entre em Licença, cole a chave e clique em Ativar. Ainda não tem o programa? É só baixar:" },
       { botao: { texto: "Baixar o DumTech Hub", link: `${amb.site}/baixar/` } },
       ...blocoDaAssinatura(dados, amb),
-      { p: "Se não foi você que fez esse pedido, pode ignorar este e-mail tranquilamente." },
-    ]);
+      { aviso: IGNORE },
+    ], "A sua chave continua a mesma: está aqui dentro.");
   },
 
   vitalicio(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "A sua licença DumTech continua sendo para sempre", "A sua licença continua sendo para sempre", [
+    return carta(amb, dados, "Licença vitalícia", "A sua licença DumTech continua sendo para sempre",
+                 "A sua licença continua sendo para sempre", [
       { p: "Recebemos um pedido no site com este e-mail e queremos tranquilizar você: a sua licença DumTech é vitalícia e continua valendo para sempre, sem mensalidade." },
       { p: "Você não precisa assinar nada nem pagar nada. As atualizações continuam chegando normalmente." },
-      { p: "Quer mais um módulo? É só chamar a gente no WhatsApp, que a gente libera na mesma chave que você já usa." },
+      { p: "Quer mais um módulo? Chame a gente no WhatsApp, que a gente libera na mesma chave que você já usa." },
       { botao: { texto: "Falar com a DumTech", link: `https://wa.me/${amb.whatsapp}` } },
-      { p: "Se não foi você que fez esse pedido, pode ignorar este e-mail." },
+      { aviso: IGNORE },
     ]);
   },
 
   confirmada(dados: Dados, amb: Ambiente): Carta {
     const primeira = dataCurta(dados.inicio);
-    return carta(amb, dados, "Sua assinatura DumTech está confirmada", "Sua assinatura está confirmada!", [
+    const resumo: [string, string][] = [["Plano", plano(dados)], ["Valor", `${dinheiro(dados.valor)} por mês`]];
+    if (dados.automatico) resumo.push(["Pagamento", "Cartão, pelo Mercado Pago"]);
+    if (primeira) resumo.push(["Primeira cobrança", primeira]);
+    return carta(amb, dados, "Assinatura", "Sua assinatura DumTech está confirmada", "Assinatura confirmada!", [
       { p: dados.automatico
-          ? "O seu cartão foi aceito e a sua assinatura está ativa. Muito obrigado pela confiança!"
-          : "Recebemos o seu pagamento e a sua assinatura está ativa. Muito obrigado pela confiança!" },
-      { p: `O seu plano: ${plano(dados)}, por ${dinheiro(dados.valor)} por mês` +
-           (dados.automatico ? ", cobrado no seu cartão pelo Mercado Pago." : ".") },
-      ...(primeira ? [{ p: `A primeira cobrança no cartão acontece em ${primeira}, quando o seu teste terminaria. Até lá, você não paga nada.` }] : []),
-      ...(dados.automatico ? [{ p: "Você não precisa lembrar de pagar: todo mês a cobrança acontece sozinha, e se quiser cancelar é só falar com a gente." }] : []),
-      { p: "Você não precisa fazer nada: em alguns minutos o DumTech Hub se atualiza sozinho com o seu plano. Se quiser ver na hora, abra Licença e clique em Verificar licença." },
-      { p: `A sua chave continua a mesma: ${String(dados.chave ?? "")}.` },
-    ]);
+          ? "O seu cartão foi aceito e a sua assinatura já está ativa. Muito obrigado pela confiança!"
+          : "Recebemos o seu pagamento e a sua assinatura já está ativa. Muito obrigado pela confiança!" },
+      { resumo },
+      ...(dados.automatico ? [{ p: primeira
+          ? "Até a primeira cobrança você não paga nada. Depois, não precisa lembrar de pagar: todo mês a cobrança acontece sozinha."
+          : "Você não precisa lembrar de pagar: todo mês a cobrança acontece sozinha." }] : []),
+      { p: "Em alguns minutos o DumTech Hub se atualiza sozinho com o seu plano. Quer ver na hora? Abra Licença e clique em Verificar licença." },
+      { chave: String(dados.chave ?? ""), nota: "A sua chave continua a mesma: não precisa trocar nada no programa." },
+      { aviso: `Se um dia quiser cancelar, é pelo site, em poucos cliques e sem burocracia: ${paginaDaAssinatura(amb)}` },
+    ], "Está tudo certo com o seu plano. Obrigado por escolher a DumTech!");
   },
 
   planoMudou(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "O seu plano DumTech foi atualizado", "O seu plano foi atualizado", [
+    return carta(amb, dados, "Assinatura", "O seu plano DumTech foi atualizado", "O seu plano foi atualizado", [
       { p: "A mudança que você pediu já está valendo. Obrigado por continuar com a gente!" },
-      { p: `O seu plano agora: ${plano(dados)}, por ${dinheiro(dados.valor)} por mês.` },
-      { p: "Em alguns minutos o DumTech Hub mostra os módulos novos sozinho. Se quiser ver na hora, abra Licença e clique em Verificar licença." },
+      { resumo: [["Plano", plano(dados)], ["Valor", `${dinheiro(dados.valor)} por mês`]] },
+      { p: "Em alguns minutos o DumTech Hub mostra os módulos novos sozinho. Quer ver na hora? Abra Licença e clique em Verificar licença." },
     ]);
   },
 
   falhou(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "Não conseguimos confirmar a sua mensalidade", "Um aviso sobre a sua mensalidade", [
-      { p: "Passando para avisar, com calma: não conseguimos confirmar o pagamento da sua mensalidade da DumTech. Às vezes é só um cartão que venceu ou foi trocado." },
-      { p: `Nada muda por enquanto: o DumTech Hub continua funcionando normalmente até ${dataCurta(dados.ate)}.` },
+    return carta(amb, dados, "Mensalidade", "Não conseguimos confirmar a sua mensalidade", "Um aviso sobre a sua mensalidade", [
+      { p: "Passando para avisar, com calma: não conseguimos confirmar o pagamento da sua mensalidade da DumTech. Muitas vezes é só um cartão que venceu ou foi trocado." },
+      { resumo: [["Funciona normalmente até", dataCurta(dados.ate)]] },
       { p: "Para resolver, confira se o cartão tem limite ou se foi trocado. Se a assinatura é no cartão, o Mercado Pago tenta cobrar de novo sozinho nos próximos dias. Se precisar, chame a gente no WhatsApp que a gente resolve junto com você." },
-      { p: "Se você já pagou, pode desconsiderar este aviso: assim que a confirmação chegar, está tudo certo." },
-    ]);
+      { aviso: "Já pagou? Pode desconsiderar este aviso: assim que a confirmação chegar, está tudo certo." },
+    ], "Nada muda por enquanto: o programa continua funcionando.");
   },
 
   emDia(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "Tudo certo: sua mensalidade está em dia", "Tudo certo com a sua mensalidade", [
+    return carta(amb, dados, "Mensalidade", "Tudo certo: sua mensalidade está em dia", "Tudo certo com a sua mensalidade", [
       { p: "Boa notícia: o pagamento da sua mensalidade foi confirmado e está tudo em dia. Obrigado!" },
       { p: "O DumTech Hub segue funcionando normalmente. Se ele estava só para consulta, volta a lançar sozinho em alguns minutos." },
     ]);
   },
 
   cancelou(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "Sua assinatura DumTech foi encerrada", "Sua assinatura foi encerrada", [
-      { p: `Confirmamos o encerramento da sua assinatura. O DumTech Hub funciona normalmente até ${dataCurta(dados.ate)}.` },
-      { p: "Depois disso, ele fica só para consulta: você continua vendo e exportando tudo o que lançou, só não dá para lançar coisas novas. Os seus dados não se perdem e continuam no seu computador." },
-      { p: "Se quiser voltar, é só assinar de novo: a sua chave continua a mesma. Obrigado por ter usado a DumTech!" },
-    ]);
+    return carta(amb, dados, "Assinatura", "Sua assinatura DumTech foi encerrada", "Sua assinatura foi encerrada", [
+      { p: "Confirmamos o encerramento da sua assinatura. Nenhuma nova cobrança será feita." },
+      { resumo: [["O programa funciona normalmente até", dataCurta(dados.ate)]] },
+      { p: "Depois disso, ele fica só para consulta: você continua vendo e exportando tudo o que lançou. Os seus dados não se perdem e continuam no seu computador." },
+      { p: "Se quiser voltar, é só assinar de novo: a sua chave continua a mesma. Obrigado por ter caminhado com a DumTech!" },
+      { botao: { texto: "Ver os planos", link: `${amb.site}/#plano` } },
+    ], "Nenhuma nova cobrança será feita. Os seus dados continuam com você.");
   },
 
   ajustado(dados: Dados, amb: Ambiente): Carta {
     const mudou = dados.mudou ?? {};
-    const linhas: Bloco[] = [];
-    if (mudou.modulos || mudou.plano) linhas.push({ p: `O seu plano agora: ${plano(dados)}.` });
-    if (mudou.valor) linhas.push({ p: `O valor do mês passa a ser ${dinheiro(dados.valor)}.` });
+    const linhas: [string, string][] = [];
+    if (mudou.modulos || mudou.plano) linhas.push(["Plano", plano(dados)]);
+    if (mudou.valor) linhas.push(["Valor", `${dinheiro(dados.valor)} por mês`]);
     if (mudou.computadores) {
       const n = Number(dados.computadores);
-      linhas.push({ p: `Você pode usar o DumTech Hub em até ${n} ${n === 1 ? "computador" : "computadores"}.` });
+      linhas.push(["Computadores", `até ${n} ${n === 1 ? "computador" : "computadores"}`]);
     }
-    if (mudou.ate) linhas.push({ p: `O DumTech Hub funciona normalmente até ${dataCurta(dados.ate)}.` });
-    return carta(amb, dados, "Atualizamos a sua assinatura DumTech", "Atualizamos a sua assinatura", [
+    if (mudou.ate) linhas.push(["Funciona normalmente até", dataCurta(dados.ate)]);
+    return carta(amb, dados, "Assinatura", "Atualizamos a sua assinatura DumTech", "Atualizamos a sua assinatura", [
       { p: "Passando para contar que fizemos um ajuste na sua assinatura da DumTech:" },
-      ...linhas,
-      { p: "Em alguns minutos o DumTech Hub se atualiza sozinho. Se quiser ver na hora, abra Licença e clique em Verificar licença." },
+      ...(linhas.length ? [{ resumo: linhas }] : []),
+      { p: "Em alguns minutos o DumTech Hub se atualiza sozinho. Quer ver na hora? Abra Licença e clique em Verificar licença." },
     ]);
   },
 
   reaberta(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "Sua assinatura DumTech voltou a valer", "Que bom ter você de volta!", [
+    return carta(amb, dados, "Assinatura", "Sua assinatura DumTech voltou a valer", "Que bom ter você de volta!", [
       { p: "A sua assinatura da DumTech voltou a valer, e o DumTech Hub segue funcionando normalmente." },
       { p: "Se ele estava só para consulta, volta a lançar sozinho em alguns minutos. A sua chave continua a mesma." },
     ]);
   },
 
   jaAssina(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "Você já tem uma assinatura DumTech", "Você já é assinante", [
+    return carta(amb, dados, "Assinatura", "Você já tem uma assinatura DumTech", "Você já é assinante", [
       { p: "Recebemos um pedido no site com este e-mail, e você já tem uma assinatura ativa com a gente. Para não cobrar duas vezes, não criamos outra." },
-      { p: "Quer mudar de plano ou ligar mais um módulo? É só chamar a gente no WhatsApp: a gente ajusta e o valor novo vale a partir da próxima cobrança." },
+      { p: "Quer mudar de plano ou ligar mais um módulo? Chame a gente no WhatsApp: a gente ajusta, e o valor novo vale a partir da próxima cobrança." },
       { botao: { texto: "Falar com a DumTech", link: `https://wa.me/${amb.whatsapp}` } },
-      { p: "Se não foi você que fez esse pedido, pode ignorar este e-mail." },
+      { aviso: IGNORE },
     ]);
   },
 
   lembreteTeste(dados: Dados, amb: Ambiente): Carta {
     const ultimo = dados.tipo === "teste_fim";
-    return carta(amb, dados,
+    return carta(amb, dados, "Teste grátis",
       ultimo ? "Hoje é o último dia do seu teste DumTech" : "Seu teste DumTech termina em 2 dias",
       ultimo ? "Hoje é o último dia do seu teste" : "Seu teste termina em 2 dias", [
         { p: ultimo
@@ -689,9 +732,21 @@ export const cartas = {
   },
 
   estendido(dados: Dados, amb: Ambiente): Carta {
-    return carta(amb, dados, "Seu teste grátis ganhou mais dias", "Seu teste ganhou mais dias", [
-      { p: `Liberamos mais alguns dias de teste para você: agora ele vai até ${dataCurta(dados.ate)}.` },
-      { p: "Aproveite para conhecer tudo com calma. O DumTech Hub recebe a data nova sozinho em alguns minutos." },
+    return carta(amb, dados, "Teste grátis", "Seu teste grátis ganhou mais dias", "Seu teste ganhou mais dias", [
+      { p: "Liberamos mais alguns dias de teste para você. Aproveite para conhecer tudo com calma!" },
+      { resumo: [["Seu teste agora vai até", dataCurta(dados.ate)]] },
+      { p: "O DumTech Hub recebe a data nova sozinho em alguns minutos." },
     ]);
+  },
+
+  pedidoCancelamento(dados: Dados, amb: Ambiente): Carta {
+    const link = `${paginaDaAssinatura(amb)}?c=${encodeURIComponent(String(dados.codigo ?? ""))}`;
+    return carta(amb, dados, "Assinatura", "Confirme o cancelamento da sua assinatura DumTech",
+                 "Confirme o cancelamento", [
+      { p: "Recebemos um pedido para cancelar a assinatura da DumTech ligada a este e-mail." },
+      { p: "Para continuar, é só clicar no botão abaixo. Lá você vê até quando o programa segue funcionando, e o cancelamento só acontece quando você confirmar." },
+      { botao: { texto: "Revisar e cancelar", link } },
+      { aviso: "Este link vale por 24 horas. Não pediu isso? Pode ignorar este e-mail: a sua assinatura continua normalmente." },
+    ], "Falta só um clique para confirmar.");
   },
 };

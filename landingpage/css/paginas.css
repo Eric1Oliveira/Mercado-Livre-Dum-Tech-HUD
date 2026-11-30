@@ -51,15 +51,15 @@
 /* ------------------------------------------------------ pagina do pedido -- */
 /* so a secao do estado atual aparece: sem o :not([hidden]), o display:grid
    venceria o hidden e todos os estados apareceriam juntos */
-.pedido .estado:not([hidden]) { display: grid; justify-items: start; }
-.pedido .estado h1 { margin-top: 14px; }
-.pedido .indicador {
+:is(.pedido, .assinatura) .estado:not([hidden]) { display: grid; justify-items: start; }
+:is(.pedido, .assinatura) .estado h1 { margin-top: 14px; }
+:is(.pedido, .assinatura) .indicador {
   width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; margin-top: 8px;
   background: var(--violeta-claro); color: var(--violeta-forte);
 }
-.pedido .indicador.ok { background: #e6f6ee; color: var(--sucesso, #16a34a); }
-.pedido .indicador svg { width: 26px; height: 26px; }
-.pedido .giro {
+:is(.pedido, .assinatura) .indicador.ok { background: #e6f6ee; color: var(--sucesso, #16a34a); }
+:is(.pedido, .assinatura) .indicador svg { width: 26px; height: 26px; }
+:is(.pedido, .assinatura) .giro {
   width: 24px; height: 24px; border-radius: 999px;
   border: 3px solid color-mix(in srgb, var(--violeta) 25%, transparent); border-top-color: var(--violeta);
   animation: girar .9s linear infinite;
@@ -88,7 +88,7 @@
 .resumo-meta { font-size: .88rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pedido .giro { animation-duration: 2.4s !important; }
+  :is(.pedido, .assinatura) .giro { animation-duration: 2.4s !important; }
 }
 
 /* o guia vira PDF (anexo da venda no Mercado Livre): sem topo, sem rodapé, sem sombras */
@@ -100,3 +100,52 @@
   .etapas > li, .baixar-caixa { box-shadow: none; break-inside: avoid; }
   .pagina h2 { break-after: avoid; }
 }
+
+/* ---------------------------------------------- cancelar a assinatura ---- */
+/* Mesma pagina do pedido; o que e so daqui: o quadro do plano, as opcoes de
+   motivo e o botao de cancelar (o unico vermelho do site). */
+.cancelar-form { width: 100%; max-width: 520px; margin-top: 18px; }
+.cancelar-form .campo textarea {
+  font: inherit; padding: 12px 14px; border-radius: 12px; resize: vertical; min-height: 84px;
+  border: 1px solid var(--fio-forte); background: #fff; color: inherit;
+  transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+.cancelar-form .campo textarea:focus { outline: none; border-color: var(--violeta); box-shadow: 0 0 0 3px rgba(115, 83, 246, .16); }
+.cancelar-alternativa { margin-top: 18px; font-size: .95rem; }
+
+.cancelar-resumo {
+  width: 100%; max-width: 520px; margin: 8px 0 14px; padding: 4px 20px;
+  background: var(--cartao); border: 1px solid var(--fio); border-radius: var(--raio); box-shadow: var(--sombra);
+}
+.cancelar-resumo > div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; }
+.cancelar-resumo > div + div { border-top: 1px solid var(--fio); }
+.cancelar-resumo dt { color: var(--tinta-fraca); font-size: .92rem; }
+.cancelar-resumo dd { margin: 0; font-weight: 700; color: var(--tinta); text-align: right; }
+.cancelar-resumo .destaque dd { color: var(--violeta-forte); font-size: 1.08rem; }
+
+.cancelar-motivo { border: 0; padding: 0; margin: 26px 0 0; min-width: 0; }
+.cancelar-motivo legend { padding: 0; margin-bottom: 12px; font-weight: 700; color: var(--tinta); }
+.cancelar-motivo legend small, .cancelar-form small { font-weight: 500; color: var(--tinta-fraca); }
+.motivos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.motivos label { position: relative; cursor: pointer; }
+/* o radio continua no lugar (teclado e leitor de tela); so o desenho e a etiqueta */
+.motivos input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.motivos span {
+  display: inline-block; padding: 9px 14px; border-radius: 999px; font-size: .9rem; font-weight: 600;
+  border: 1px solid var(--fio-forte); background: #fff; color: var(--tinta-media);
+  transition: border-color var(--transicao), background var(--transicao), color var(--transicao);
+}
+.motivos label:hover span { border-color: var(--tinta-fraca); }
+.motivos input:checked + span { border-color: var(--violeta); background: var(--violeta-claro); color: var(--violeta-forte); }
+.motivos input:focus-visible + span { box-shadow: 0 0 0 3px rgba(115, 83, 246, .28); }
+
+.cancelar-conversa {
+  margin: 6px 0 4px; padding: 16px 18px; border-radius: var(--raio);
+  background: var(--violeta-claro); display: grid; gap: 12px; justify-items: start;
+}
+.pagina .cancelar-conversa p { color: var(--tinta); margin: 0; }
+.cancelar-conversa .botao-fantasma { background: #fff; }
+
+.botao-perigo { background: #c2453c; color: #fff; }
+.botao-perigo:hover { background: #a8382f; transform: translateY(-1px); }
+.botao-perigo:disabled { background: var(--fio-forte); cursor: not-allowed; transform: none; }

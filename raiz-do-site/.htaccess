@@ -29,7 +29,7 @@ Options -Indexes
   # NUNCA REMOVER. Ha Hubs instalados que nunca atualizam, PDFs, anuncios,
   # links de agenda, e-mails e o retorno do pagamento apontando para ca.
   # O 301 mantem a query (?p=, ?s=, ?cupom=) e o navegador mantem o #fragmento.
-  RewriteRule ^(baixar|painel|guia|agendar|pedido|passo-a-passo|videos|css|js|img)(/.*)?$ /dumtechhub/$1$2 [L,R=301]
+  RewriteRule ^(baixar|painel|guia|agendar|pedido|passo-a-passo|videos|css|js|img|assinatura)(/.*)?$ /dumtechhub/$1$2 [L,R=301]
   RewriteRule ^(termos\.html|privacidade\.html|logo-dumtech\.png)$ /dumtechhub/$1 [L,R=301]
   RewriteRule ^kit(/.*)?$ /dumtechhub/#plano [NE,L,R=302]
 

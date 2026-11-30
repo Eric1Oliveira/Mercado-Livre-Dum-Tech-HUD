@@ -183,6 +183,26 @@ export async function cadastrar({ nome, email, whatsapp, adicionais, assinar, pl
 }
 
 /**
+ * Cancelar a assinatura pelo site (pagina /assinatura/), em tres etapas:
+ *   pedir     { email }            -> { ok }  (a mesma resposta com ou sem assinatura)
+ *   ver       { codigo }           -> { ok, nome, plano, valor, tipo, ate, cartao }
+ *   confirmar { codigo, motivo }   -> { ok, ate }
+ * Recusa: { ok:false, erro, mensagem }; null = sem conexao.
+ */
+export async function cancelamento(etapa, dados) {
+  try {
+    const resposta = await fetch(`${enderecoDasFuncoes(CONFIG.SUPABASE_URL)}/mensalidade/cancelar`, {
+      method: "POST",
+      headers: { apikey: CONFIG.SUPABASE_ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ etapa, ...dados }),
+    });
+    return await resposta.json().catch(() => ({ ok: false }));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * O token do cartao (Card Payment Brick) vira assinatura no Mercado Pago.
  * { ok, inicio } ou { ok:false, erro, mensagem }; null = sem conexao.
  */

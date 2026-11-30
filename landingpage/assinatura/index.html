@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<!-- Cancelar a assinatura: o cliente pede o link pelo e-mail e confirma por ele.
+     Cancelar tem de ser tao facil quanto assinar, e pelo mesmo canal (CDC e
+     Decreto 11.034/2022). O codigo do link vem na URL: nenhum script de fora e
+     nenhum endereco vai para outro site pelo Referer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://kpiyhhmtteojqxhhmcyr.supabase.co http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Minha assinatura DumTech</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%237353F6'/><path d='M6 6h4v4H6z M14 6h4v4h-4z M6 14h4v4H6z M14 14h4v4h-4z' fill='none' stroke='white' stroke-width='2'/></svg>">
+<link rel="modulepreload" href="../js/assinatura.js">
+<link rel="modulepreload" href="../js/api.js">
+<link rel="modulepreload" href="../js/config.js">
+<link rel="preconnect" href="https://kpiyhhmtteojqxhhmcyr.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/estilo.css">
+<link rel="stylesheet" href="../css/paginas.css">
+<script src="../js/sem-zoom.js"></script>
+</head>
+<body>
+
+<header class="topo" data-rolou="sim">
+  <div class="envolve">
+    <a class="marca" href="../">
+      <span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg></span>
+      DumTech Hub
+    </a>
+    <nav>
+      <a href="../baixar/">Baixar</a>
+      <a href="../guia/">Guia de instalação</a>
+    </nav>
+  </div>
+</header>
+
+<main class="pagina assinatura">
+  <div class="envolve">
+    <p class="sobrenome">Minha assinatura</p>
+
+    <!-- 1. sem link: a pessoa pede pelo e-mail -->
+    <section class="estado" data-estado="pedir">
+      <h1>Cancelar a assinatura</h1>
+      <p class="lede">Sem burocracia. Digite o e-mail da sua assinatura e a gente manda um link para você confirmar. É ele que garante que só o dono da assinatura consegue cancelar.</p>
+      <form id="form-pedir" class="cancelar-form" novalidate>
+        <label class="campo">
+          <span>E-mail da assinatura</span>
+          <input id="campo-email" name="email" type="email" autocomplete="email" maxlength="160" required>
+        </label>
+        <button class="botao botao-primario" id="pedir" type="submit">Receber o link por e-mail</button>
+        <p class="aviso-form" id="aviso-pedir" role="alert"></p>
+      </form>
+      <p class="cancelar-alternativa">Prefere conversar? <a data-whatsapp href="https://wa.me/5511978042160" rel="noopener" target="_blank">Fale com a gente no WhatsApp</a>.</p>
+    </section>
+
+    <!-- 2. link pedido: a resposta e a mesma com ou sem assinatura -->
+    <section class="estado" data-estado="enviado" hidden>
+      <div class="indicador ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z M3 7l9 6 9-6"/></svg></div>
+      <h1>Confira o seu e-mail</h1>
+      <p class="lede">Se existir uma assinatura com <b id="email-enviado">este e-mail</b>, o link para confirmar o cancelamento chega em instantes. Ele vale por 24 horas.</p>
+      <p>Não chegou? Dê uma olhada na caixa de spam ou de promoções.</p>
+      <div class="acoes-pedido">
+        <button class="botao botao-fantasma" type="button" data-ir="pedir">Usar outro e-mail</button>
+        <a class="botao botao-fantasma" data-whatsapp href="https://wa.me/5511978042160" rel="noopener" target="_blank">Falar no WhatsApp</a>
+      </div>
+    </section>
+
+    <!-- 3. abriu o link: conferindo -->
+    <section class="estado" data-estado="conferindo" hidden>
+      <div class="indicador" aria-hidden="true"><span class="giro"></span></div>
+      <h1>Abrindo a sua assinatura…</h1>
+      <p class="lede">Só um instante.</p>
+    </section>
+
+    <!-- 4. a confirmacao -->
+    <section class="estado" data-estado="confirmar" hidden>
+      <h1 id="confirmar-titulo">Confirme o cancelamento</h1>
+      <p class="lede">Revise com calma. Depois de confirmar, nenhuma cobrança nova é feita.</p>
+
+      <dl class="cancelar-resumo">
+        <div id="linha-plano"><dt>Plano</dt><dd id="resumo-plano">—</dd></div>
+        <div id="linha-valor"><dt>Valor</dt><dd id="resumo-valor">—</dd></div>
+        <div class="destaque"><dt id="rotulo-ate">O programa funciona até</dt><dd id="resumo-ate">—</dd></div>
+      </dl>
+      <p id="explica-ate">Até essa data, tudo continua normal. Depois, o DumTech Hub fica só para consulta: você continua vendo e exportando tudo o que lançou, e os seus dados não se perdem.</p>
+
+      <form id="form-confirmar" class="cancelar-form" novalidate>
+        <fieldset class="cancelar-motivo">
+          <legend>Se puder, conta para a gente o motivo <small>(opcional)</small></legend>
+          <div class="motivos">
+            <label><input type="radio" name="motivo" value="Ficou caro para mim"><span>Ficou caro para mim</span></label>
+            <label><input type="radio" name="motivo" value="Faltou alguma função"><span>Faltou alguma função</span></label>
+            <label><input type="radio" name="motivo" value="Achei difícil de usar"><span>Achei difícil de usar</span></label>
+            <label><input type="radio" name="motivo" value="Vou usar outro sistema"><span>Vou usar outro sistema</span></label>
+            <label><input type="radio" name="motivo" value="Fechei ou pausei o negócio"><span>Fechei ou pausei o negócio</span></label>
+            <label><input type="radio" name="motivo" value="Outro motivo"><span>Outro motivo</span></label>
+          </div>
+          <label class="campo">
+            <span>Quer contar mais alguma coisa? <small>(opcional)</small></span>
+            <textarea id="campo-detalhe" name="detalhe" rows="3" maxlength="400"></textarea>
+          </label>
+        </fieldset>
+
+        <div class="cancelar-conversa">
+          <p><b>Antes de ir:</b> se for algo que a gente possa resolver, como um ajuste no plano ou uma dúvida no programa, chame a gente. A gente responde rápido.</p>
+          <a class="botao botao-fantasma" data-whatsapp href="https://wa.me/5511978042160" rel="noopener" target="_blank">Conversar no WhatsApp</a>
+        </div>
+
+        <div class="acoes-pedido">
+          <button class="botao botao-perigo" id="confirmar" type="submit">Cancelar minha assinatura</button>
+          <a class="botao botao-fantasma" href="../">Manter assinatura</a>
+        </div>
+        <p class="aviso-form" id="aviso-confirmar" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- 5. pronto -->
+    <section class="estado" data-estado="cancelada" hidden>
+      <div class="indicador ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19.5 7"/></svg></div>
+      <h1>Assinatura cancelada</h1>
+      <p class="lede" id="cancelada-texto">Pronto. Nenhuma cobrança nova será feita.</p>
+      <p>Mandamos a confirmação para o seu e-mail. Se mudar de ideia, é só assinar de novo: a sua chave continua a mesma. Obrigado por ter caminhado com a DumTech!</p>
+      <div class="acoes-pedido">
+        <a class="botao botao-fantasma" href="../">Voltar ao site</a>
+      </div>
+    </section>
+
+    <!-- link torto, vencido ou ja usado -->
+    <section class="estado" data-estado="link-ruim" hidden>
+      <h1>Este link não vale mais</h1>
+      <p class="lede" id="link-ruim-texto">Peça um novo: leva só um minuto.</p>
+      <div class="acoes-pedido">
+        <button class="botao botao-primario" type="button" data-ir="pedir">Pedir um novo link</button>
+        <a class="botao botao-fantasma" data-whatsapp href="https://wa.me/5511978042160" rel="noopener" target="_blank">Falar no WhatsApp</a>
+      </div>
+    </section>
+
+    <!-- ja estava cancelada -->
+    <section class="estado" data-estado="ja-cancelada" hidden>
+      <div class="indicador ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19.5 7"/></svg></div>
+      <h1>A sua assinatura já está cancelada</h1>
+      <p class="lede">Nenhuma cobrança nova será feita. Se tiver qualquer dúvida, é só chamar a gente.</p>
+      <div class="acoes-pedido">
+        <a class="botao botao-fantasma" href="../">Voltar ao site</a>
+        <a class="botao botao-fantasma" data-whatsapp href="https://wa.me/5511978042160" rel="noopener" target="_blank">Falar no WhatsApp</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="rodape">
+  <div class="envolve">
+    <span>DumTech · sistemas para quem atende no balcão</span>
+    <span><a href="../termos.html">Termos de uso</a> · <a href="../privacidade.html">Privacidade</a> · <a href="https://wa.me/5511978042160" rel="noopener">WhatsApp (11) 97804-2160</a></span>
+  </div>
+</footer>
+
+<script type="module" src="../js/assinatura.js"></script>
+</body>
+</html>

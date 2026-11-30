@@ -7,7 +7,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { admin, assinar, aviso, cadastro, cartas, rotaDe, rotina } from "../mensalidade/nucleo.ts";
+import { admin, assinar, aviso, cadastro, cancelar, cartas, rotaDe, rotina } from "../mensalidade/nucleo.ts";
+import { hashSegredo } from "../checkout/nucleo.ts";
 import { createHmac } from "node:crypto";
 
 const NOVA = {
@@ -579,4 +580,124 @@ test("painel: status do Mercado Pago so para o admin", async () => {
   assert.deepEqual(r.corpo, { ok: true, configurado: true, conta: "DUMTECH", teste: true, webhook: true, rotina: true });
   r = await admin(ambienteMP({ comMP: false }), { acao: "mp_status" }, rpcDoEric({ ok: false }));
   assert.equal(r.corpo.configurado, false);
+});
+
+// ------------------------------------------- o cliente cancela pelo site --
+const CODIGO_CANCELAR = "c".repeat(43);
+const PARA_CANCELAR = {
+  ok: true, licenca: UUID, nome: "Loja da Ana", email: "dono@loja.com.br", tipo: "assinatura", plano: "Loja",
+  modulos: ["VENDAS", "ESTOQUE"], valor: 59.9, mp_assinatura: "2c938084abc", mp_situacao: "authorized",
+  ja_cancelada: false, ate_padrao: "2026-11-11",
+};
+
+test("cancelar: a rota", () => {
+  assert.equal(rotaDe("/functions/v1/mensalidade/cancelar"), "cancelar");
+});
+
+test("cancelar/pedir: e-mail torto para antes do banco; o de verdade manda o link so ao dono", async () => {
+  const torto = ambienteMP();
+  assert.equal((await cancelar(torto, { etapa: "pedir", email: "sem-arroba" })).status, 400);
+  assert.equal(torto.chamadas.length, 0);
+
+  const amb = ambienteMP({ banco: { dumtech_cancelar_pedir: { ok: true, enviar: true, nome: "Ana Maria", email: "dono@loja.com.br" } } });
+  const r = await cancelar(amb, { etapa: "pedir", email: "  Dono@Loja.com.br " });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo, { ok: true });
+  assert.equal(amb.chamadas[0].parametros.p_email, "dono@loja.com.br");
+  assert.equal(amb.enviados.length, 1);
+  const link = /assinatura\/\?c=([A-Za-z0-9_-]{40,64})/.exec(amb.enviados[0].texto);
+  assert.ok(link, "o e-mail nao leva o link: " + amb.enviados[0].texto);
+  assert.equal(amb.chamadas[0].parametros.p_hash, await hashSegredo(link[1]), "o banco guarda so o hash do codigo");
+  assert.match(amb.enviados[0].assunto, /cancelamento/);
+});
+
+test("cancelar/pedir: e-mail sem assinatura recebe a MESMA resposta e nenhum e-mail sai", async () => {
+  const amb = ambienteMP({ banco: { dumtech_cancelar_pedir: { ok: true, enviar: false } } });
+  const r = await cancelar(amb, { etapa: "pedir", email: "ninguem@x.com" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo, { ok: true });
+  assert.equal(amb.enviados.length, 0);
+
+  const muitas = ambienteMP({ banco: { dumtech_cancelar_pedir: { ok: false, erro: "muitas_tentativas", mensagem: "Já mandamos o link." } } });
+  const r2 = await cancelar(muitas, { etapa: "pedir", email: "a@b.com" });
+  assert.equal(r2.status, 429);
+});
+
+test("cancelar/ver: mostra plano, valor e ate quando funciona (a proxima cobranca do MP)", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_cancelar_ver: PARA_CANCELAR },
+    mp: [{ corpo: { id: "2c938084abc", status: "authorized", next_payment_date: "2026-12-04T10:00:00.000-03:00" } }],
+  });
+  const r = await cancelar(amb, { etapa: "ver", codigo: CODIGO_CANCELAR });
+  assert.equal(r.status, 200, JSON.stringify(r));
+  assert.equal(r.corpo.ate, "2026-12-04");
+  assert.equal(r.corpo.valor, 59.9);
+  assert.match(r.corpo.plano, /Loja/);
+  assert.equal(r.corpo.cartao, true);
+  assert.equal(amb.chamadas[0].parametros.p_hash, await hashSegredo(CODIGO_CANCELAR));
+  assert.ok(!JSON.stringify(r.corpo).includes("2c938084abc"), "o id do MP nao vai para o navegador");
+  assert.ok(!JSON.stringify(r.corpo).includes(UUID), "o id da licenca nao vai para o navegador");
+  assert.equal(amb.mpChamadas.length, 1);
+  assert.equal(amb.mpChamadas[0].metodo, "GET", "ver nao cancela nada");
+});
+
+test("cancelar/ver: link torto, vencido ou ja usado viram frase de gente", async () => {
+  const torto = ambienteMP();
+  assert.equal((await cancelar(torto, { etapa: "ver", codigo: "curto" })).status, 400);
+  assert.equal(torto.chamadas.length, 0);
+
+  const vencido = ambienteMP({ banco: { dumtech_cancelar_ver: { ok: false, erro: "vencido", mensagem: "Este link venceu." } } });
+  const r = await cancelar(vencido, { etapa: "ver", codigo: CODIGO_CANCELAR });
+  assert.equal(r.status, 400);
+  assert.equal(r.corpo.erro, "vencido");
+
+  const ja = ambienteMP({ banco: { dumtech_cancelar_ver: { ...PARA_CANCELAR, ja_cancelada: true } } });
+  assert.equal((await cancelar(ja, { etapa: "ver", codigo: CODIGO_CANCELAR })).corpo.erro, "ja_cancelada");
+});
+
+test("cancelar/confirmar: cancela no MP ANTES do banco, guarda o motivo e manda o e-mail", async () => {
+  const amb = ambienteMP({
+    banco: {
+      dumtech_cancelar_ver: PARA_CANCELAR,
+      dumtech_cancelar_concluir: { ok: true, nome: "Ana Maria", email: "dono@loja.com.br", ate: "2026-12-04" },
+    },
+    mp: [
+      { corpo: { id: "2c938084abc", status: "authorized", next_payment_date: "2026-12-04T10:00:00.000-03:00" } },
+      { corpo: { id: "2c938084abc", status: "cancelled" } },
+    ],
+  });
+  const r = await cancelar(amb, { etapa: "confirmar", codigo: CODIGO_CANCELAR, motivo: "  Ficou caro para mim agora " });
+  assert.equal(r.status, 200, JSON.stringify(r));
+  assert.equal(r.corpo.ate, "2026-12-04");
+  assert.deepEqual(amb.mpChamadas.map((c) => c.metodo), ["GET", "PUT"]);
+  assert.deepEqual(amb.mpChamadas[1].corpo, { status: "cancelled" });
+  const concluir = amb.chamadas.find((c) => c.funcao === "dumtech_cancelar_concluir");
+  assert.deepEqual(concluir.parametros, { p_hash: await hashSegredo(CODIGO_CANCELAR), p_motivo: "Ficou caro para mim agora", p_ate: "2026-12-04" });
+  assert.equal(amb.enviados.length, 1);
+  assert.match(amb.enviados[0].assunto, /encerrada/);
+  assert.match(amb.enviados[0].texto, /04\/12\/2026/);
+});
+
+test("cancelar/confirmar: o MP nao confirmou -> nada muda no banco", async () => {
+  const amb = ambienteMP({
+    banco: { dumtech_cancelar_ver: PARA_CANCELAR, dumtech_cancelar_concluir: { ok: true } },
+    mp: [{ corpo: { id: "2c938084abc", status: "authorized", next_payment_date: "2026-12-04" } }, { status: 500 }],
+  });
+  const r = await cancelar(amb, { etapa: "confirmar", codigo: CODIGO_CANCELAR });
+  assert.equal(r.status, 502);
+  assert.ok(!amb.chamadas.some((c) => c.funcao === "dumtech_cancelar_concluir"), "marcou cancelado sem o MP cancelar");
+  assert.equal(amb.enviados.length, 0);
+});
+
+test("cancelar/confirmar: teste gratis sem cartao encerra no fim do teste, sem falar com o MP", async () => {
+  const amb = ambienteMP({
+    banco: {
+      dumtech_cancelar_ver: { ...PARA_CANCELAR, tipo: "teste", mp_assinatura: null, mp_situacao: null, ate_padrao: "2026-11-10" },
+      dumtech_cancelar_concluir: { ok: true, nome: "Ana", email: "dono@loja.com.br", ate: "2026-11-10" },
+    },
+  });
+  const r = await cancelar(amb, { etapa: "confirmar", codigo: CODIGO_CANCELAR });
+  assert.equal(r.status, 200);
+  assert.equal(amb.mpChamadas.length, 0);
+  assert.equal(amb.chamadas.find((c) => c.funcao === "dumtech_cancelar_concluir").parametros.p_ate, "2026-11-10");
 });

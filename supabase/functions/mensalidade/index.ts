@@ -8,6 +8,8 @@
 //   POST /functions/v1/mensalidade/assinar   o site: o token do cartao (Card Payment Brick)
 //   POST /functions/v1/mensalidade/mp        o aviso do Mercado Pago (webhook, com x-signature)
 //   POST /functions/v1/mensalidade/rotina    uma vez por dia (pg_cron), com x-dumtech-rotina
+//   POST /functions/v1/mensalidade/cancelar  o site (/assinatura/), sem login: o cliente
+//                                            cancela sozinho (pedir link, ver, confirmar)
 //
 // A rota admin nao confia em nada: chama o banco COM O TOKEN de quem chamou, e
 // o banco (dumtech_painel_portao) decide se e admin com 2 fatores.
@@ -29,7 +31,7 @@
 import { type Correio, configurado, enviar } from "../enviar-chave/correio.ts";
 import { cabecalhosCors } from "../enviar-chave/nucleo.ts";
 import { ipDoVisitante } from "../licenca-assinada/nucleo.ts";
-import { type Ambiente, type RpcDoChamador, admin, assinar, aviso, cadastro, rotaDe, rotina } from "./nucleo.ts";
+import { type Ambiente, type RpcDoChamador, admin, assinar, aviso, cadastro, cancelar, rotaDe, rotina } from "./nucleo.ts";
 
 const URL_PROJETO = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -121,6 +123,10 @@ Deno.serve(async (pedido) => {
     if (rota === "mp") {
       const r = await aviso(ambiente, new URL(pedido.url).searchParams,
         { assinatura: pedido.headers.get("x-signature"), pedido: pedido.headers.get("x-request-id") }, corpo);
+      return responder(r.status, r.corpo);
+    }
+    if (rota === "cancelar") {
+      const r = await cancelar(ambiente, corpo);
       return responder(r.status, r.corpo);
     }
     if (rota === "rotina") {

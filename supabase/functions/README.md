@@ -6,7 +6,7 @@
 | `enviar-chave` | o **painel** (token do administrador) | manda por e-mail a chave de uma licença, com os dados buscados no banco pelo próprio token de quem pediu |
 | `pagamentos` | o **Hub** (chave anon) | a área **Configurações › Pagamentos**: manda o código de 6 dígitos para o e-mail **da licença**, abre uma sessão de 15 min, **assina a chave Pix** para cada computador e avisa o dono por e-mail a cada troca |
 | `acesso` | o **Hub** (chave anon) | contas da chave: login, "esqueci minha senha", gestão de usuários e computadores. Deriva e confere a senha (PBKDF2): o banco só vê o hash. Usa os mesmos segredos de `pagamentos` |
-| `mensalidade` | o **site** (sem login) e o **painel** (token do administrador) | `/cadastro`: teste gratis e pedido de assinatura, com a chave **so por e-mail**. `/admin`: confirmar, descartar, cobranca falhou, em dia, cancelou, estender teste, ajustar, ativar e reabrir - cada acao manda o e-mail amigavel certo (`avisar: false` nao manda; ajuste so de anotacao tambem nao). O cadastro aceita `plano` (plano pronto) e `cupom`. Publicar com `--no-verify-jwt` (o site chama sem login; a rota admin confere o token no banco) |
+| `mensalidade` | o **site** (sem login) e o **painel** (token do administrador) | `/cadastro`: teste gratis e pedido de assinatura, com a chave **so por e-mail**. `/admin`: confirmar, descartar, cobranca falhou, em dia, cancelou, estender teste, ajustar, ativar e reabrir - cada acao manda o e-mail amigavel certo (`avisar: false` nao manda; ajuste so de anotacao tambem nao). O cadastro aceita `plano` (plano pronto) e `cupom`. `/cancelar`: o cliente cancela sozinho pelo site (`/assinatura/`): pede o link por e-mail, confere e confirma; cancela no Mercado Pago antes de encerrar no banco. Publicar com `--no-verify-jwt` (o site chama sem login; a rota admin confere o token no banco) |
 | `checkout` | a **loja** e a **InfinitePay** | cria o link de pagamento do pedido, recebe o aviso de pago, confere com a InfinitePay (`payment_check`) e entrega a licença; a página `/pedido/` pergunta por ela |
 
 `licenca-assinada` e `enviar-chave` são opcionais: sem a primeira o Hub usa a
@@ -51,9 +51,9 @@ Hub pede um código de 6 dígitos que chega no e-mail cadastrado **na licença**
    - **Resend**: 3.000/mês grátis, mas exige domínio próprio verificado.
 2. **Banco:** no SQL Editor, rode `migrations/20260916120000_pagamentos_protegidos.sql`.
    Para conferir: cole `tests/pagamentos_test.sql` (desfaz tudo no fim).
-3. **Função:** *Deploy a new function › Via Editor*, nome `pagamentos`, com
-   `index.ts` e `nucleo.ts` desta pasta, **Verify JWT desligado** (o Hub chama com a
-   chave anon). Pelo CLI: `supabase functions deploy pagamentos --no-verify-jwt`.
+3. **Função:** pelo CLI, `supabase functions deploy pagamentos --no-verify-jwt` (o Hub
+   chama com a chave anon). Desde 30/11/2026 ela usa o molde de e-mail de
+   `_compartilhado/`, que o editor do painel não enxerga: **não publique pelo editor**.
 4. **Segredos:** `BREVO_API_KEY` (ou `RESEND_API_KEY`) e `DUMTECH_EMAIL_REMETENTE`
    (ex.: `DumTech <dumtechsolutions@gmail.com>`). A chave de assinatura é a mesma da licença
    (`DUMTECH_LICENCA_CHAVE_PRIVADA` e `DUMTECH_LICENCA_KID`) — já cadastrada.
@@ -99,13 +99,27 @@ crie um arquivo por vez com o mesmo nome e conteúdo (`index.ts` e `nucleo.ts`).
 Em `licenca-assinada`, **desligue "Verify JWT"** (o Hub chama com a chave anon).
 Em `enviar-chave`, deixe ligado.
 
-**Pelo CLI** (numa conta com permissão):
+**Pelo CLI** (numa conta com permissão) - o caminho certo para TODAS: elas usam o
+molde de e-mail de `_compartilhado/carta.ts`, e o editor do painel não enxerga
+pastas vizinhas. `enviar-chave` é a única que exige login (o token do painel):
 
 ```
-supabase functions deploy licenca-assinada --no-verify-jwt
-supabase functions deploy enviar-chave
-supabase functions deploy avisar-reserva --no-verify-jwt
+supabase functions deploy mensalidade      --no-verify-jwt --project-ref kpiyhhmtteojqxhhmcyr
+supabase functions deploy checkout         --no-verify-jwt --project-ref kpiyhhmtteojqxhhmcyr
+supabase functions deploy acesso           --no-verify-jwt --project-ref kpiyhhmtteojqxhhmcyr
+supabase functions deploy pagamentos       --no-verify-jwt --project-ref kpiyhhmtteojqxhhmcyr
+supabase functions deploy avisar-reserva   --no-verify-jwt --project-ref kpiyhhmtteojqxhhmcyr
+supabase functions deploy licenca-assinada --no-verify-jwt --project-ref kpiyhhmtteojqxhhmcyr
+supabase functions deploy enviar-chave                     --project-ref kpiyhhmtteojqxhhmcyr
 ```
+
+Conferir depois: um `POST {}` sem token tem de ser respondido pela função (ex.
+`{"ok":false,"erro":"rota"}`), nunca `UNAUTHORIZED_NO_AUTH_HEADER` - menos na
+`enviar-chave`.
+
+**E-mails:** todos saem do molde `_compartilhado/carta.ts` (cabeçalho DumTech,
+a chave e os códigos em destaque, assinatura da equipe). E-mail novo = blocos
+novos nele, nunca HTML próprio.
 
 ## Segredos (Edge Functions › Secrets)
 
