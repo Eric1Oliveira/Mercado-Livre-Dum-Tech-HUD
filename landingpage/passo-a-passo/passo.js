@@ -9,7 +9,7 @@ import { eCliente } from "./acesso.js";
 import { VIDEOS } from "./catalogo.js";
 import { buscar, indexar } from "./busca.js";
 
-const ONLINE = "https://dumtechsolution.com/videos/";   // a copia que vem no programa nao leva os videos
+const ONLINE = "https://dumtechsolution.com/dumtechhub/videos/";   // a copia que vem no programa nao leva os videos
 const GRUPOS = ["Primeiros passos", "Estoque", "Vendas", "Financeiro", "Ordem de Serviço", "Orçamentos", "Clientes",
   "Agenda", "Configurações", "Este catálogo"];
 const SUGESTOES = ["como cadastro produtos", "como fazer uma venda", "como fechar o caixa", "como dar baixa numa conta",

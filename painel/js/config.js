@@ -20,10 +20,10 @@ export const CONFIG = {
   // o que vai na mensagem da chave (WhatsApp / e-mail). Trocou de endereco
   // (dominio proprio)? E so aqui - e em landingpage/js/config.js e core/loja.py.
   // a loja: o link de cupom e o de kit saem daqui
-  LOJA_URL: "https://dumtechsolution.com",
-  DOWNLOAD_URL: "https://dumtechsolution.com/baixar/",
+  LOJA_URL: "https://dumtechsolution.com/dumtechhub",
+  DOWNLOAD_URL: "https://dumtechsolution.com/dumtechhub/baixar/",
   // o guia em PDF que vai ANEXADO na mensagem da venda do Mercado Livre
-  GUIA_PDF_URL: "https://dumtechsolution.com/guia/Guia-DumTech-Hub.pdf",
+  GUIA_PDF_URL: "https://dumtechsolution.com/dumtechhub/guia/Guia-DumTech-Hub.pdf",
   SUPORTE: "WhatsApp (11) 97804-2160",
 };
 
