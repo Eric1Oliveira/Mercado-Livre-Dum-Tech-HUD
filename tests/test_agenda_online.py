@@ -282,7 +282,7 @@ class SincroniaTestCase(Base):
         funcao, params, _ = self.conversar()
         self.assertEqual(funcao, SALVAR)
         self.assertEqual(params["p_sugestao"], "beauty-cia")
-        self.assertEqual(Online(self.repo).link, "https://dumtechsolution.com/agendar/beauty-cia")
+        self.assertEqual(Online(self.repo).link, "https://dumtechsolution.com/dumtechhub/agendar/beauty-cia")
 
         # 2. publica os ocupados
         funcao, params, _ = self.conversar()
@@ -406,7 +406,7 @@ class TelaOnlineTestCase(Base):
         tela.criar()
         self.esperar(lambda: servidor.chamadas and not tela._publicando)
         self.assertEqual(servidor.chamadas[0][0], SALVAR)
-        self.assertIn("dumtechsolution.com/agendar/beauty-cia", tela.endereco.text())
+        self.assertIn("dumtechsolution.com/dumtechhub/agendar/beauty-cia", tela.endereco.text())
         self.assertTrue(tela.botao_copiar.isEnabled())
 
     def test_erro_de_preenchimento_nao_sai_daqui(self) -> None:
