@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOJA = path.join(RAIZ, "landingpage");
 const SITE = path.resolve(process.argv[2] || path.join(RAIZ, "build", "site"));
-const ENDERECO = "https://dumtechsolution.com";
+const ENDERECO = "https://dumtechsolution.com/dumtechhub";
 
 globalThis.location = { search: "" }; // config.js le a URL da pagina
 const { CONFIG } = await import(pathToFileURL(path.join(LOJA, "js", "config.js")));

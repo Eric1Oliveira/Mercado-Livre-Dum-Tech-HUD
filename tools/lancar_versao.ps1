@@ -124,10 +124,10 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "  1. Suba pelo cPanel em /public_html e extraia:"
     Write-Host "     $zipManual"
     Write-Host "  2. Confira que este endereco BAIXA o arquivo:"
-    Write-Host "     https://dumtechsolution.com/baixar/$nome"
+    Write-Host "     https://dumtechsolution.com/dumtechhub/baixar/$nome"
     Write-Host "  3. So entao, no painel (Seguranca > Versao do DumTech Hub):"
     Write-Host "       Versao:  $versao"
-    Write-Host "       URL:     https://dumtechsolution.com/baixar/$nome"
+    Write-Host "       URL:     https://dumtechsolution.com/dumtechhub/baixar/$nome"
     Write-Host "       SHA-256: $sha"
     Write-Host "       Tamanho: $tamanho"
     Write-Host ""
@@ -139,7 +139,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 4. confere o que ficou no ar - e nao o que achamos que subiu
-$url = "https://dumtechsolution.com/baixar/$nome"
+$url = "https://dumtechsolution.com/dumtechhub/baixar/$nome"
 $baixado = Join-Path $env:TEMP "dumtech-conferencia-$versao.exe"
 Invoke-WebRequest -Uri $url -OutFile $baixado -UseBasicParsing
 $noAr = (Get-FileHash $baixado -Algorithm SHA256).Hash.ToLower()
