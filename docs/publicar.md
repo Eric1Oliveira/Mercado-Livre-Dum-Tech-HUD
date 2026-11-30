@@ -119,7 +119,7 @@ Nada se perde: é só o ponteiro local, não o banco.
 |---|---|
 | O `.exe` abre no navegador em vez de baixar | o `.htaccess` não subiu (arquivo oculto) |
 | O app do celular não instala | faltou `AddType ... .webmanifest`, ou seja, o `.htaccess` de novo |
-| O botão "Pagar" não responde | o segredo `DUMTECH_SITE_URL` não é exatamente `https://dumtechsolution.com` |
+| O botão "Pagar" não responde | o segredo `DUMTECH_SITE_URL` não é do domínio `https://dumtechsolution.com` (com ou sem `/dumtechhub`: o CORS compara só a origem) |
 | Baixar dá 403 | mod_security da HostGator bloqueando `.exe`; peça liberação no suporte |
 
 ## 5. Publicar a versão (o passo que faz o cliente atualizar)
@@ -129,7 +129,7 @@ No painel, aba **Segurança**, cartão **Versão do DumTech Hub**:
 | Campo | O que é |
 |---|---|
 | Versão publicada | o mesmo número do passo 2 |
-| Endereço para baixar | `https://dumtechsolution.com/baixar/DumTech-Hub-Setup.exe` |
+| Endereço para baixar | `https://dumtechsolution.com/dumtechhub/baixar/DumTech-Hub-Setup.exe` (o antigo `/baixar/` redireciona) |
 | Recado | o que mudou — aparece dentro do Hub, na janela de atualizar |
 | **SHA-256 do instalador** | o `build.ps1` imprime no fim (e grava em `build\dist\DumTech-Hub-Setup.sha256.txt`) |
 | Tamanho em bytes | também sai do build — só serve para a tela dizer "29,7 MB" |

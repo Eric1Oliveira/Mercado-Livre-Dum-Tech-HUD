@@ -30,7 +30,9 @@ const TIPOS = {
 };
 
 createServer(async (req, res) => {
-  const caminho = decodeURIComponent(req.url.split("?")[0]);
+  // No ar esta pasta e servida em /dumtechhub/ (paginas como a da agenda pedem
+  // /dumtechhub/css/...): aqui ela e a raiz, entao o prefixo cai.
+  const caminho = decodeURIComponent(req.url.split("?")[0]).replace(/^\/dumtechhub(?=\/|$)/, "") || "/";
   // pasta (/baixar/, /pedido/) abre o index.html dela, como no Apache
   const arquivo = join(RAIZ, normalize(caminho.endsWith("/") ? `${caminho}index.html` : caminho));
 

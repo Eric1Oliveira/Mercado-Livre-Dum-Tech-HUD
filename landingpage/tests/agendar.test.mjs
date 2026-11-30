@@ -24,6 +24,9 @@ import {
 test("o endereco do link vem do caminho, do ?l= ou do #", () => {
   assert.equal(slugDaUrl("https://dumtechsolution.com/agendar/beauty-cia"), "beauty-cia");
   assert.equal(slugDaUrl("https://dumtechsolution.com/agendar/Beauty-Cia/"), "beauty-cia");
+  // desde 30/11/2026 o Hub mora em /dumtechhub/ (o endereco antigo redireciona)
+  assert.equal(slugDaUrl("https://dumtechsolution.com/dumtechhub/agendar/beauty-cia"), "beauty-cia");
+  assert.equal(slugDaUrl("https://dumtechsolution.com/dumtechhub/agendar/"), "");
   assert.equal(slugDaUrl("http://127.0.0.1:8080/agendar/?l=salao-da-ana"), "salao-da-ana");
   assert.equal(slugDaUrl("http://127.0.0.1:8080/agendar/index.html#salao-da-ana"), "salao-da-ana");
   assert.equal(slugDaUrl("https://dumtechsolution.com/agendar/"), "");

@@ -54,7 +54,9 @@ function colocar(objeto, caminho, valor) {
 
 export async function textosSite(alvo) {
   const [site, linhas, versoes] = await Promise.all([
-    import("/js/conteudo.js").catch(() => null),
+    // relativo a este arquivo: o painel fica DENTRO da pasta do site
+    // (/dumtechhub/painel/js/telas/ -> /dumtechhub/js/conteudo.js)
+    import("../../../js/conteudo.js").catch(() => null),
     ler("landing_conteudo", { fresco: true }).catch(() => null),
     ler("landing_publicacoes", { ordem: "publicado_em.desc", limite: 8 }).catch(() => []),
   ]);
@@ -71,7 +73,7 @@ export async function textosSite(alvo) {
   }
   if (!site) {
     alvo.append(cabeca, cartao("", vazio("Não encontrei os textos padrão do site",
-      "O painel lê /js/conteudo.js do próprio site. Abra o painel pelo endereço publicado (dumtechsolution.com/painel).")));
+      "O painel lê js/conteudo.js do próprio site. Abra o painel pelo endereço publicado (dumtechsolution.com/dumtechhub/painel).")));
     return;
   }
 

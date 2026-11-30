@@ -306,5 +306,5 @@ Nada e gravado ao lado do programa, entao a instalacao pode ficar em
 - [painel/README.md](painel/README.md) - o painel administrativo na web:
   clientes, licencas, pedidos, catalogo, anuncios e uso dos modulos.
 - [landingpage/README.md](landingpage/README.md) - o site de vendas com
-  "monte seu kit", publicado em https://dumtechsolution.com (HostGator). O Hub
+  "monte seu kit", publicado em https://dumtechsolution.com/dumtechhub/ (HostGator). O Hub
   ainda traz uma copia, que ele serve em 127.0.0.1 quando esta sem internet.
