@@ -1,5 +1,15 @@
 # Reestruturação de URL — `/` → `/dumtechhub/` Implementation Plan
 
+> **Correção aplicada em 30/11/2026 (revisão pós-publicação).** As Tarefas 4 e 5 abaixo
+> copiavam o MESMO `.htaccess` para a raiz e para `/dumtechhub/`. Dentro de `/dumtechhub/`
+> a regra `pedido/ → /dumtechhub/pedido/` casava com o próprio destino: loop infinito em
+> baixar, guia, pedido, agendar e passo a passo. Como ficou:
+> - `raiz-do-site/.htaccess` → raiz do domínio: www, https e os redirects dos endereços antigos.
+> - `raiz-do-site/painel/.htaccess` → o `/painel/` antigo (a pasta tem `.htaccess` próprio no servidor).
+> - `landingpage/.htaccess` → só `/dumtechhub/` (`RewriteBase /dumtechhub/`), sem redirects antigos.
+> - O CORS das Edge Functions compara só a ORIGEM do `DUMTECH_SITE_URL` (`soOrigem`): com
+>   `/dumtechhub` no segredo, a comparação do texto inteiro recusaria o pagamento.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Mover todos os caminhos do Hub de `dumtechsolution.com/` para `dumtechsolution.com/dumtechhub/`, de forma totalmente assintomática para clientes em qualquer versão instalada, liberando a raiz para a futura landing institucional da DumTech.

@@ -1,0 +1,11 @@
+# /painel/ antigo -> /dumtechhub/painel/
+#
+# Precisa deste arquivo proprio: a pasta /painel/ antiga ainda existe no
+# servidor com o .htaccess de antes, e o .htaccess de uma pasta faz o Apache
+# ignorar as RewriteRule da raiz. Este substitui aquele.
+# NUNCA REMOVER: ha favoritos e mensagens antigas com este endereco.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^ /dumtechhub%{REQUEST_URI} [L,R=301]
+</IfModule>

@@ -1,12 +1,14 @@
 # Publica a loja, o painel, o instalador e o guia na HostGator.
 #   powershell -ExecutionPolicy Bypass -File tools\publicar_site.ps1
 #
-# Monta build\site assim:
-#   /                  landingpage/  (loja, baixar/, guia/, termos, privacidade)
-#   /.htaccess         as regras do Apache (https, www -> raiz, tipos, cabecalhos)
-#   /painel/           painel/ + o .htaccess dele
-#   /baixar/DumTech-Hub-Setup.exe   o instalador de build\dist
-#   /guia/Guia-DumTech-Hub.pdf      o guia em PDF (anexo da venda no Mercado Livre)
+# Monta build\site assim (o Hub mora em /dumtechhub/ desde 30/11/2026):
+#   /                  raiz-do-site/ (.htaccess da raiz: https, www e os
+#                      redirects dos enderecos antigos; /painel/.htaccess antigo)
+#   /celular/          copia legada do app do celular (apps ja instalados)
+#   /dumtechhub/       landingpage/  (loja, baixar/, guia/, termos, privacidade)
+#   /dumtechhub/painel/                        painel/ + o .htaccess dele
+#   /dumtechhub/baixar/DumTech-Hub-Setup.exe   o instalador de build\dist
+#   /dumtechhub/guia/Guia-DumTech-Hub.pdf      o guia em PDF (anexo da venda no Mercado Livre)
 # e envia para https://dumtechsolution.com
 #
 # Antes: build\build.ps1 (gera o instalador). O PDF do guia e gerado aqui, com o Edge.
@@ -122,43 +124,34 @@ Get-ChildItem landingpage -Force | Where-Object { $fora -notcontains $_.Name } |
 if (-not (Test-Path (Join-Path $hub ".htaccess"))) {
   throw "O .htaccess da loja nao entrou no pacote - sem ele o site sobe sem https nem tipos certos."
 }
-# O .htaccess na RAIZ tambem precisa estar la (www, https, redirects 301 dos
-# caminhos antigos). E o mesmo arquivo - copiamos para a raiz do build.
-Copy-Item (Join-Path $hub ".htaccess") (Join-Path $saida ".htaccess") -Force
+# A raiz do dominio: o .htaccess dela (www, https e os redirects dos enderecos
+# antigos do Hub) e o do /painel/ antigo. NUNCA o .htaccess do Hub: dentro de
+# /dumtechhub/ os redirects antigos casariam com o proprio destino (loop).
+Get-ChildItem raiz-do-site -Force |
+  ForEach-Object { Copy-Item $_.FullName (Join-Path $saida $_.Name) -Recurse -Force }
+foreach ($regras in @(".htaccess", "painel\.htaccess")) {
+  if (-not (Test-Path (Join-Path $saida $regras))) {
+    throw "raiz-do-site\$regras nao entrou no pacote - os enderecos antigos do Hub deixariam de funcionar."
+  }
+}
 
 # Celular: servido nos dois caminhos (novo /dumtechhub/celular/ + legado /celular/)
 # porque a Service Worker tem escopo fixo e perderia o cache offline com um redirect.
+# Os ../css/ e ../js/ da copia legada caem na raiz, que os leva a /dumtechhub/.
 $celularNovo  = Join-Path $hub "celular"
 $celularVelho = Join-Path $saida "celular"
 if (Test-Path $celularNovo) {
   Copy-Item $celularNovo $celularVelho -Recurse -Force
-  # O manifest na copia legada mantém o id antigo (/celular/) para que o PWA
-  # ja instalado continue sendo reconhecido pelo browser.
+  # O manifest na copia legada mantem o id antigo (/celular/) para que o app
+  # ja instalado continue sendo reconhecido pelo navegador. Sem BOM: o
+  # Set-Content -Encoding UTF8 do PowerShell 5.1 poe um, e JSON com BOM e risco.
   $manifestVelho = Join-Path $celularVelho "manifest.webmanifest"
   if (Test-Path $manifestVelho) {
-    (Get-Content $manifestVelho -Raw -Encoding UTF8) `
-      -replace '"/dumtechhub/celular/"', '"/celular/"' |
-      Set-Content $manifestVelho -Encoding UTF8
+    $semBom = New-Object System.Text.UTF8Encoding($false)
+    $texto = [System.IO.File]::ReadAllText($manifestVelho, $semBom) -replace '"/dumtechhub/celular/"', '"/celular/"'
+    [System.IO.File]::WriteAllText($manifestVelho, $texto, $semBom)
   }
 }
-
-# Stubs de redirect para diretorios legados que ainda existem no servidor.
-# O painel tem seu proprio .htaccess com RewriteEngine On, o que impede a regra
-# de redirect do root de funcionar. Sobrescrevemos com um redirect direto.
-# Os demais diretorios legados (guia/, agendar/ etc.) nao tinham .htaccess
-# proprio e por isso o root ja os redireciona corretamente.
-$stubRedirect = @'
-# Redireciona todo o trafego deste caminho legado para /dumtechhub/.
-# NUNCA REMOVER: clientes antigos ainda acessam este endereco.
-Options -Indexes
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteRule ^ /dumtechhub%{REQUEST_URI} [L,R=301]
-</IfModule>
-'@
-$pastasPainel = Join-Path $saida "painel"
-New-Item -ItemType Directory -Force $pastasPainel | Out-Null
-$stubRedirect | Set-Content (Join-Path $pastasPainel ".htaccess") -Encoding UTF8
 
 # As paginas por kit (/kit/comercio/...) vendiam o kit vitalicio. Desde a
 # mensalidade (03/11/2026) elas nao sao mais geradas: o .htaccess leva o link

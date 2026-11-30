@@ -1,0 +1,61 @@
+# Raiz de dumtechsolution.com - configuracao do Apache (HostGator).
+#
+# O dominio e dividido por produto:
+#   /              landing institucional da DumTech (ainda nao existe: leva ao Hub)
+#   /dumtechhub/   tudo do DumTech Hub (landingpage/ + painel/ + instalador)
+#   /celular/      copia legada do app do celular (ver tools/publicar_site.ps1)
+#
+# Quem publica e o tools/publicar_site.ps1: esta pasta vai para a raiz do site.
+#
+# As RewriteRule daqui NAO valem dentro de /dumtechhub/: la o Apache usa o
+# .htaccess da propria pasta (landingpage/.htaccess). Por isso os redirects dos
+# enderecos antigos moram SO aqui - dentro de /dumtechhub/ eles casariam com o
+# proprio destino e entrariam em loop.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # www -> raiz (core/versao.py, o CORS do checkout e core/loja.py exigem o
+  # host exato) e sempre https
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Enderecos antigos do Hub: ate 30/11/2026 ele morava na raiz.
+  # NUNCA REMOVER. Ha Hubs instalados que nunca atualizam, PDFs, anuncios,
+  # links de agenda, e-mails e o retorno do pagamento apontando para ca.
+  # O 301 mantem a query (?p=, ?s=, ?cupom=) e o navegador mantem o #fragmento.
+  RewriteRule ^(baixar|painel|guia|agendar|pedido|passo-a-passo|videos|css|js|img)(/.*)?$ /dumtechhub/$1$2 [L,R=301]
+  RewriteRule ^(termos\.html|privacidade\.html|logo-dumtech\.png)$ /dumtechhub/$1 [L,R=301]
+  RewriteRule ^kit(/.*)?$ /dumtechhub/#plano [NE,L,R=302]
+
+  # A pagina inicial. Enquanto a landing institucional nao existe, leva ao Hub
+  # (o link de compra dos Hubs antigos, /?t=...#plano, chega inteiro). 302 de
+  # proposito: quando a landing da DumTech subir, e so apagar esta linha.
+  RewriteRule ^(index\.html)?$ /dumtechhub/ [L,R=302]
+</IfModule>
+
+# O app do celular legado (/celular/) e servido daqui: precisa dos tipos certos.
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType text/javascript           .js .mjs
+  AddType image/svg+xml             .svg
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Content-Security-Policy "frame-ancestors 'none'"
+  <FilesMatch "\.(html|js|mjs|css|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^sw\.js$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>
