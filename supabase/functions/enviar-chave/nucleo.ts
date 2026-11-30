@@ -1,6 +1,8 @@
 // O e-mail "sua licenca esta pronta": validacao e montagem (sem Deno, sem rede).
 // Testado em supabase/functions/tests/enviar-chave.test.mjs.
 
+import { SITE_PADRAO, montarCarta } from "../_compartilhado/carta.ts";
+
 export type DadosDaChave = {
   nome?: string;
   email?: string;
@@ -21,51 +23,41 @@ export function emailValido(texto: unknown): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(texto ?? ""));
 }
 
-const escapar = (texto: unknown) =>
-  String(texto ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-
 function dataCurta(valor: string): string {
   const [ano, mes, dia] = valor.slice(0, 10).split("-");
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : valor;
 }
 
-/** Texto e HTML do e-mail. Tudo que vem do banco entra escapado no HTML. */
+/** O e-mail da licenca, no molde da DumTech. Tudo que vem do banco entra escapado no HTML. */
 export function montarEmail(dados: DadosDaChave): { assunto: string; texto: string; html: string } {
-  const primeiroNome = String(dados.nome ?? "").trim().split(/\s+/)[0] ?? "";
   const modulos = (dados.modulos ?? []).filter(Boolean);
-  const extras: string[] = [];
-  if (modulos.length) extras.push(`Módulos: ${modulos.join(", ")}`);
-  if (dados.expira_em) extras.push(`Válida até: ${dataCurta(String(dados.expira_em))}`);
-  if (Number(dados.max_computadores) > 1) extras.push(`Pode ativar em até ${dados.max_computadores} computadores.`);
+  const resumo: [string, string][] = [];
+  if (modulos.length) resumo.push(["Módulos", modulos.join(", ")]);
+  if (dados.expira_em) resumo.push(["Válida até", dataCurta(String(dados.expira_em))]);
+  const maquinas = Number(dados.max_computadores);
+  if (maquinas > 1) resumo.push(["Computadores", `até ${maquinas}`]);
 
-  const texto = [
-    primeiroNome ? `Olá, ${primeiroNome}!` : "Olá!",
-    "",
-    "Sua licença DumTech está pronta.",
-    "",
-    `Chave: ${dados.chave ?? ""}`,
-    ...extras,
-    "",
-    "Como ativar: abra o DumTech Hub, entre em Licença, cole a chave e clique em Ativar. Os módulos aparecem na hora.",
-    "",
-    "Guarde esta chave: ela é sua e vale para reinstalar o programa.",
-  ].join("\n");
-
-  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f6f6f9;font-family:Segoe UI,Arial,sans-serif;color:#1d1d29">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e6e6ee;border-radius:16px">
-<tr><td style="padding:28px 28px 8px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7353F6">DumTech</div>
-<h1 style="margin:10px 0 0;font-size:22px">${primeiroNome ? `Olá, ${escapar(primeiroNome)}!` : "Olá!"} Sua licença está pronta.</h1></td></tr>
-<tr><td style="padding:16px 28px"><div style="font-size:12px;color:#75758a;margin-bottom:6px">Sua chave</div>
-<div style="font-family:Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:.06em;background:#f1effe;color:#3b2aa8;border-radius:10px;padding:14px 16px;text-align:center">${escapar(dados.chave)}</div>
-${extras.map((linha) => `<p style="margin:12px 0 0;font-size:14px;color:#4a4a5c">${escapar(linha)}</p>`).join("")}</td></tr>
-<tr><td style="padding:8px 28px 28px;font-size:14px;line-height:1.55;color:#4a4a5c">
-<p style="margin:12px 0"><strong>Como ativar:</strong> abra o DumTech Hub, entre em <em>Licença</em>, cole a chave e clique em <em>Ativar</em>. Os módulos aparecem na hora.</p>
-<p style="margin:12px 0 0;color:#75758a">Guarde esta chave: ela é sua e vale para reinstalar o programa.</p></td></tr>
-</table></td></tr></table></body></html>`;
-
-  return { assunto: ASSUNTO, texto, html };
+  return montarCarta({
+    assunto: ASSUNTO,
+    etiqueta: "Licença",
+    titulo: "Sua licença está pronta",
+    nome: String(dados.nome ?? ""),
+    previa: "A sua chave está aqui dentro, junto com o jeito de ativar.",
+    blocos: [
+      { p: "Que bom ter você com a gente! A sua licença da DumTech já está pronta para usar." },
+      { chave: String(dados.chave ?? ""),
+        nota: "Guarde com carinho: ela é sua e vale para ativar e reinstalar o programa." },
+      ...(resumo.length ? [{ resumo }] : []),
+      { p: "Para ativar é rapidinho:" },
+      { passos: [
+        "Abra o DumTech Hub e entre em Licença.",
+        "Cole a chave e clique em Ativar.",
+        "Pronto: os módulos aparecem na hora.",
+      ] },
+      { p: "Ainda não tem o programa no computador? É só baixar:" },
+      { botao: { texto: "Baixar o DumTech Hub", link: `${SITE_PADRAO}/baixar/` } },
+    ],
+  });
 }
 
 /** "https://dumtechsolution.com/dumtechhub" -> "https://dumtechsolution.com".

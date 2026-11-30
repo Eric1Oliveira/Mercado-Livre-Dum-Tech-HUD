@@ -1,6 +1,8 @@
 // O e-mail "chegou um agendamento": validacao e montagem (sem Deno, sem rede).
 // Testado em supabase/functions/tests/avisar-reserva.test.mjs.
 
+import { montarCarta } from "../_compartilhado/carta.ts";
+
 export type AvisoDeReserva = {
   email?: string;
   empresa?: string;
@@ -15,10 +17,6 @@ export function uuidValido(texto: unknown): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(texto ?? ""));
 }
 
-const escapar = (texto: unknown) =>
-  String(texto ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-
 /** 2026-11-05T14:30 -> 05/11 às 14:30 */
 export function quando(inicio: string): string {
   const achado = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(inicio ?? "");
@@ -31,21 +29,24 @@ function telefoneDeLer(numero: string): string {
   return achado ? `(${achado[1]}) ${achado[2]}-${achado[3]}` : digitos;
 }
 
-/** Texto e HTML do e-mail. Tudo que veio do formulario entra escapado no HTML. */
+/** O aviso ao dono da agenda, no molde da DumTech. Tudo que veio do formulario entra escapado no HTML. */
 export function montarAviso(dados: AvisoDeReserva): { assunto: string; texto: string; html: string } {
   const data = quando(String(dados.inicio ?? ""));
   const nome = String(dados.nome ?? "").trim();
   const servico = String(dados.servico ?? "").trim();
   const telefone = telefoneDeLer(String(dados.telefone ?? ""));
-  const texto = [
-    `${nome} marcou ${servico} para ${data}.`,
-    telefone ? `WhatsApp: ${telefone}` : "",
-    "",
-    "Quando você abrir o DumTech Hub, este horário entra sozinho na Agenda.",
-  ].filter((linha, i) => linha || i === 2).join("\n");
-  const html = `<p><strong>${escapar(nome)}</strong> marcou <strong>${escapar(servico)}</strong> ` +
-    `para <strong>${escapar(data)}</strong>.</p>` +
-    (telefone ? `<p>WhatsApp: ${escapar(telefone)}</p>` : "") +
-    "<p>Quando você abrir o DumTech Hub, este horário entra sozinho na Agenda.</p>";
-  return { assunto: `Novo agendamento: ${servico} em ${data}`, texto, html };
+  const resumo: [string, string][] = [["Cliente", nome], ["Serviço", servico], ["Quando", data]];
+  if (telefone) resumo.push(["WhatsApp", telefone]);
+  return montarCarta({
+    assunto: `Novo agendamento: ${servico} em ${data}`,
+    etiqueta: "Agenda",
+    titulo: "Chegou um agendamento",
+    saudacao: false,
+    previa: `${nome} marcou ${servico} para ${data}.`,
+    blocos: [
+      { p: `${nome} marcou ${servico} para ${data}, pelo seu link de agendamento.` },
+      { resumo },
+      { p: "Quando você abrir o DumTech Hub, este horário entra sozinho na Agenda. Não precisa anotar nada." },
+    ],
+  });
 }

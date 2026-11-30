@@ -25,7 +25,8 @@ test("e-mail diz quem, o que, quando e como falar", () => {
   assert.equal(assunto, "Novo agendamento: Corte em 05/11 às 14:30");
   assert.match(texto, /Ana Souza marcou Corte para 05\/11 às 14:30/);
   assert.match(texto, /\(11\) 98765-4321/);
-  assert.match(html, /<strong>Ana Souza<\/strong>/);
+  assert.match(html, /Ana Souza marcou Corte/);
+  assert.match(html, /Novo agendamento|Chegou um agendamento/);
 });
 
 test("o que veio do formulario vira texto, nunca marcacao", () => {

@@ -2,12 +2,15 @@
 // assinada. Sem nada de Deno aqui - banco, e-mail e assinatura entram por
 // parametro. Testado em supabase/functions/tests/pagamentos.test.mjs.
 //
-// Esta pasta e autossuficiente de proposito: o painel do Supabase (Via Editor)
-// publica uma funcao sem enxergar as pastas vizinhas. Por isso `assinar` esta
-// repetido aqui - e o MESMO formato de licenca-assinada/nucleo.ts, conferido
-// pelo mesmo `assinatura.abrir` do Hub.
+// `assinar` esta repetido aqui de proposito - e o MESMO formato de
+// licenca-assinada/nucleo.ts, conferido pelo mesmo `assinatura.abrir` do Hub.
+// O molde dos e-mails vem de _compartilhado/carta.ts (a cara da DumTech e uma
+// so): por isso esta funcao se publica pelo CLI, que leva a pasta vizinha junto
+// (o editor do painel do Supabase nao enxerga pastas vizinhas).
 
-type Rpc = (funcao: string, parametros: Record<string, unknown>) => Promise<any>;
+import { montarCarta } from "../_compartilhado/carta.ts";
+
+type Rpc =(funcao: string, parametros: Record<string, unknown>) => Promise<any>;
 
 export type Mensagem = { para: string; assunto: string; texto: string; html: string };
 export type Pacote = { v: 1; kid: string; licenca: string; assinatura: string };
@@ -63,70 +66,41 @@ export function mascararPix(pix: string): string {
   return `${texto.slice(0, 3)}***${texto.slice(-4)}`;
 }
 
-function escapar(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-function primeiroNome(nome: string): string {
-  return String(nome ?? "").trim().split(/\s+/)[0] || "cliente";
-}
-
 // ----------------------------------------------------------------- e-mails --
 export function emailDoCodigo(dados: { cliente: string; codigo: string; validade: number }):
   Omit<Mensagem, "para"> {
-  const nome = primeiroNome(dados.cliente);
-  const texto = [
-    `Olá, ${nome}!`,
-    "",
-    "Alguém pediu para abrir a área de Pagamentos do DumTech Hub (chave Pix e formas de pagamento).",
-    "",
-    `Código: ${dados.codigo}`,
-    `Vale por ${dados.validade} minutos e só pode ser usado uma vez.`,
-    "",
-    "Se não foi você, ignore este e-mail: sem este código ninguém entra. " +
-      "Nunca passe este código por telefone ou WhatsApp - a DumTech nunca pede.",
-  ].join("\n");
-  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;color:#1f2330">
-  <p>Olá, ${escapar(nome)}!</p>
-  <p>Alguém pediu para abrir a área de <b>Pagamentos</b> do DumTech Hub (chave Pix e formas de pagamento).</p>
-  <p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:24px 0">${escapar(dados.codigo)}</p>
-  <p>Vale por ${dados.validade} minutos e só pode ser usado uma vez.</p>
-  <p style="color:#6b7080;font-size:13px">Se não foi você, ignore este e-mail: sem este código ninguém entra.
-  Nunca passe este código por telefone ou WhatsApp - a DumTech nunca pede.</p>
-</div>`;
-  return { assunto: `${dados.codigo} é o seu código de acesso aos Pagamentos`, texto, html };
+  return montarCarta({
+    assunto: `${dados.codigo} é o seu código de acesso aos Pagamentos`,
+    etiqueta: "Segurança",
+    titulo: "Seu código para os Pagamentos",
+    nome: dados.cliente,
+    previa: `O código vale por ${dados.validade} minutos.`,
+    blocos: [
+      { p: "Recebemos um pedido para abrir a área de Pagamentos do DumTech Hub, onde ficam a chave Pix e as formas de pagamento. Use o código abaixo no programa:" },
+      { codigo: dados.codigo, nota: `Vale por ${dados.validade} minutos e só pode ser usado uma vez.` },
+      { aviso: "Não foi você? Pode ignorar este e-mail: sem este código ninguém entra. " +
+               "Nunca passe este código por telefone ou WhatsApp: a DumTech nunca pede." },
+    ],
+  });
 }
 
 export function emailDaTroca(dados: { cliente: string; antes: string; depois: string; quando: Date }):
   Omit<Mensagem, "para"> {
-  const nome = primeiroNome(dados.cliente);
   const quando = dados.quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const antes = mascararPix(dados.antes);
   const depois = dados.depois ? mascararPix(dados.depois) : "(removida - o QR Code deixa de aparecer)";
-  const texto = [
-    `Olá, ${nome}!`,
-    "",
-    "A chave Pix que aparece no QR Code do seu balcão foi alterada.",
-    "",
-    `Antes: ${antes}`,
-    `Agora: ${depois}`,
-    `Quando: ${quando}`,
-    "",
-    "Se foi você, está tudo certo. Se NÃO foi você, pare de receber Pix pelo QR Code agora, " +
-      "confira o computador e fale com a DumTech.",
-  ].join("\n");
-  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;color:#1f2330">
-  <p>Olá, ${escapar(nome)}!</p>
-  <p>A chave Pix que aparece no QR Code do seu balcão <b>foi alterada</b>.</p>
-  <table style="margin:16px 0;font-size:15px">
-    <tr><td style="color:#6b7080;padding-right:12px">Antes</td><td>${escapar(antes)}</td></tr>
-    <tr><td style="color:#6b7080;padding-right:12px">Agora</td><td><b>${escapar(depois)}</b></td></tr>
-    <tr><td style="color:#6b7080;padding-right:12px">Quando</td><td>${escapar(quando)}</td></tr>
-  </table>
-  <p>Se foi você, está tudo certo. <b>Se não foi você</b>, pare de receber Pix pelo QR Code agora,
-  confira o computador e fale com a DumTech.</p>
-</div>`;
-  return { assunto: "Aviso: a chave Pix do seu balcão foi alterada", texto, html };
+  return montarCarta({
+    assunto: "Aviso: a chave Pix do seu balcão foi alterada",
+    etiqueta: "Segurança",
+    titulo: "A chave Pix do seu balcão mudou",
+    nome: dados.cliente,
+    previa: "Se foi você, está tudo certo. Se não foi, veja o que fazer.",
+    blocos: [
+      { p: "Passando para avisar: a chave Pix que aparece no QR Code do seu balcão foi alterada." },
+      { resumo: [["Antes", mascararPix(dados.antes)], ["Agora", depois], ["Quando", quando]] },
+      { p: "Se foi você, está tudo certo e não precisa fazer nada." },
+      { aviso: "Se NÃO foi você: pare de receber Pix pelo QR Code agora, confira o computador e fale com a DumTech no WhatsApp. A gente ajuda você na hora." },
+    ],
+  });
 }
 
 /** "DumTech <avisos@x.com>" -> {nome, email} (o Brevo quer separado). */

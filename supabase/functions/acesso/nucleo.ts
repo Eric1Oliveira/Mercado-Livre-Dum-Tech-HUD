@@ -8,9 +8,12 @@
 //
 // Esta pasta e autossuficiente de proposito, como `pagamentos`: `assinar` e
 // `conteudoAcesso` sao o MESMO formato de licenca-assinada/nucleo.ts, conferido
-// pelo mesmo `assinatura.abrir` do Hub.
+// pelo mesmo `assinatura.abrir` do Hub. A unica coisa de fora e o molde dos
+// e-mails (_compartilhado/carta.ts): a cara da DumTech e uma so em todo e-mail.
 
-type Rpc = (funcao: string, parametros: Record<string, unknown>) => Promise<any>;
+import { montarCarta } from "../_compartilhado/carta.ts";
+
+type Rpc =(funcao: string, parametros: Record<string, unknown>) => Promise<any>;
 
 export type Mensagem = { para: string; assunto: string; texto: string; html: string };
 export type Pacote = { v: 1; kid: string; licenca: string; assinatura: string };
@@ -63,14 +66,6 @@ export function mascararEmail(email: string): string {
   if (!usuario || !dominio) return "";
   const meio = usuario.length <= 2 ? "*" : "*".repeat(Math.min(usuario.length - 2, 6));
   return `${usuario[0]}${meio}${usuario.length > 1 ? usuario.at(-1) : ""}@${dominio}`;
-}
-
-function escapar(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-function primeiroNome(nome: string): string {
-  return String(nome ?? "").trim().split(/\s+/)[0] || "cliente";
 }
 
 /** "DumTech <avisos@x.com>" -> {nome, email} (o Brevo quer separado). */
@@ -129,34 +124,25 @@ export async function conferirSenha(senha: string, guardado: string): Promise<bo
 // ----------------------------------------------------------------- e-mails --
 export function emailDoCodigo(dados: { nome: string; codigo: string; validade: number; finalidade: "recuperar_senha" | "confirmar_email" }):
   Omit<Mensagem, "para"> {
-  const nome = primeiroNome(dados.nome);
   const recuperar = dados.finalidade === "recuperar_senha";
-  const pedido = recuperar
-    ? "Alguém pediu para redefinir a senha da sua conta no DumTech Hub."
-    : "Use este código para confirmar o seu e-mail no DumTech Hub. É ele que recupera a sua senha se você esquecer.";
-  const fim = recuperar
-    ? "Se não foi você, ignore este e-mail: sem este código ninguém troca a senha."
-    : "Se não foi você, ignore este e-mail.";
-  const texto = [
-    `Olá, ${nome}!`,
-    "",
-    pedido,
-    "",
-    `Código: ${dados.codigo}`,
-    `Vale por ${dados.validade} minutos e só pode ser usado uma vez.`,
-    "",
-    `${fim} Nunca passe este código por telefone ou WhatsApp - a DumTech nunca pede.`,
-  ].join("\n");
-  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;color:#1f2330">
-  <p>Olá, ${escapar(nome)}!</p>
-  <p>${escapar(pedido)}</p>
-  <p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:24px 0">${escapar(dados.codigo)}</p>
-  <p>Vale por ${dados.validade} minutos e só pode ser usado uma vez.</p>
-  <p style="color:#6b7080;font-size:13px">${escapar(fim)}
-  Nunca passe este código por telefone ou WhatsApp - a DumTech nunca pede.</p>
-</div>`;
-  const assunto = recuperar ? "é o código para redefinir a sua senha" : "é o código para confirmar o seu e-mail";
-  return { assunto: `${dados.codigo} ${assunto}`, texto, html };
+  const carta = montarCarta({
+    assunto: `${dados.codigo} ${recuperar ? "é o código para redefinir a sua senha" : "é o código para confirmar o seu e-mail"}`,
+    etiqueta: "Segurança",
+    titulo: recuperar ? "Vamos redefinir a sua senha" : "Confirme o seu e-mail",
+    nome: dados.nome,
+    previa: `O seu código vale por ${dados.validade} minutos.`,
+    blocos: [
+      { p: recuperar
+          ? "Recebemos um pedido para redefinir a senha da sua conta no DumTech Hub. Use o código abaixo na tela do programa:"
+          : "Falta pouco! Use o código abaixo no DumTech Hub para confirmar o seu e-mail. É ele que recupera a sua senha se um dia você esquecer." },
+      { codigo: dados.codigo, nota: `Vale por ${dados.validade} minutos e só pode ser usado uma vez.` },
+      { aviso: (recuperar
+          ? "Não foi você? Pode ignorar este e-mail: sem este código ninguém troca a sua senha. "
+          : "Não foi você? Pode ignorar este e-mail. ") +
+          "Nunca passe este código por telefone ou WhatsApp: a DumTech nunca pede." },
+    ],
+  });
+  return carta;
 }
 
 // --------------------------------------------------------------- assinatura --
