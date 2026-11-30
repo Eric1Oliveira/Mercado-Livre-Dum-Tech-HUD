@@ -15,7 +15,7 @@
 // SEGREDOS (Supabase > Edge Functions > Secrets)
 //   BREVO_API_KEY ou RESEND_API_KEY + DUMTECH_EMAIL_REMETENTE   (ver enviar-chave/correio.ts)
 //   DUMTECH_EMAIL_RESPONDER   opcional: para onde vai a resposta do cliente
-//   DUMTECH_SITE_URL          padrao https://dumtechsolution.com
+//   DUMTECH_SITE_URL          padrao https://dumtechsolution.com/dumtechhub
 //   DUMTECH_WHATSAPP          padrao 5511978042160
 //   DUMTECH_PAINEL_ORIGEM     opcional: restringe quem chama a rota admin (CORS)
 //   MP_ACCESS_TOKEN           o Access Token do Mercado Pago (TEST-... no sandbox)
@@ -34,7 +34,7 @@ import { type Ambiente, type RpcDoChamador, admin, assinar, aviso, cadastro, rot
 const URL_PROJETO = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const SITE = (Deno.env.get("DUMTECH_SITE_URL") ?? "https://dumtechsolution.com").replace(/\/+$/, "");
+const SITE = (Deno.env.get("DUMTECH_SITE_URL") ?? "https://dumtechsolution.com/dumtechhub").replace(/\/+$/, "");
 const PAINEL = Deno.env.get("DUMTECH_PAINEL_ORIGEM") ?? "*";
 const MP_TOKEN = (Deno.env.get("MP_ACCESS_TOKEN") ?? "").trim();
 

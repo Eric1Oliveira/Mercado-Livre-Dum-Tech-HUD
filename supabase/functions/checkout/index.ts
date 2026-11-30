@@ -9,7 +9,7 @@
 //
 // SEGREDOS (Supabase > Edge Functions > Secrets) - todos opcionais
 //   INFINITEPAY_HANDLE   InfiniteTag sem o $ (padrao: dumtechsolutions)
-//   DUMTECH_SITE_URL     endereco da loja (padrao: https://dumtechsolution.com)
+//   DUMTECH_SITE_URL     endereco da loja (padrao: https://dumtechsolution.com/dumtechhub)
 //   BREVO_API_KEY / RESEND_API_KEY + DUMTECH_EMAIL_REMETENTE: a chave vai por
 //                        e-mail na confirmacao do pagamento (ver enviar-chave/correio.ts)
 //   SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY ja vem de fabrica
@@ -22,7 +22,7 @@ import { type Ambiente, cabecalhosCors, criar, rotaDe, status, webhook } from ".
 
 const URL_PROJETO = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const SITE = (Deno.env.get("DUMTECH_SITE_URL") ?? "https://dumtechsolution.com").replace(/\/+$/, "");
+const SITE = (Deno.env.get("DUMTECH_SITE_URL") ?? "https://dumtechsolution.com/dumtechhub").replace(/\/+$/, "");
 
 const CORREIO: Correio = {
   brevo: Deno.env.get("BREVO_API_KEY") ?? "",

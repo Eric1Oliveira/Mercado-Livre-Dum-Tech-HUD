@@ -23,11 +23,11 @@ update public.hub_versoes
  where url like '%dumtechsolution.com/baixar/%';
 
 -- Histórico de lançamentos (hub_lancamentos tem uma linha por versão)
+-- Nota: hub_lancamentos nao tem coluna atualizado_em, so atualiza a url.
 update public.hub_lancamentos
-   set url           = replace(url,
-                               'dumtechsolution.com/baixar/',
-                               'dumtechsolution.com/dumtechhub/baixar/'),
-       atualizado_em = now()
+   set url = replace(url,
+                     'dumtechsolution.com/baixar/',
+                     'dumtechsolution.com/dumtechhub/baixar/')
  where url like '%dumtechsolution.com/baixar/%';
 
 -- Os comunicados (anúncios do Início do Hub) também guardam endereço.
