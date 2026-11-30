@@ -37,3 +37,9 @@ test("CORS: aberto quando nao configurado, fechado para origem estranha", () => 
                "https://painel.dumtech.com.br");
   assert.equal(cabecalhosCors("https://painel.dumtech.com.br", "https://golpe.com")["Access-Control-Allow-Origin"], "null");
 });
+
+test("CORS: endereco com caminho vale pela origem (a mensalidade usa o do site)", () => {
+  const origem = "https://dumtechsolution.com";
+  assert.equal(cabecalhosCors(`${origem}/dumtechhub`, origem)["Access-Control-Allow-Origin"], origem);
+  assert.equal(cabecalhosCors(`${origem}/dumtechhub/`, "https://golpe.com")["Access-Control-Allow-Origin"], "null");
+});

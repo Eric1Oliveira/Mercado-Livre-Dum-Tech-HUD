@@ -26,7 +26,7 @@ pagamento" mostra o erro e oferece o WhatsApp.
 3. **Loja:** `tools\publicar_site.ps1`.
 
 Segredos opcionais: `INFINITEPAY_HANDLE` (padrão `dumtechsolutions`) e
-`DUMTECH_SITE_URL` (padrão `https://dumtechsolution.com`). O webhook é o
+`DUMTECH_SITE_URL` (padrão `https://dumtechsolution.com/dumtechhub`). O webhook é o
 endereço da própria função (`.../functions/v1/checkout/webhook`), mandado em cada
 link: não há nada para cadastrar no app da InfinitePay.
 

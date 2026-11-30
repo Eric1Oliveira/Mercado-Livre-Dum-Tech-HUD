@@ -10,7 +10,7 @@
 //   webhook              {invoice_slug, amount, paid_amount, capture_method,
 //                         transaction_nsu, order_nsu, receipt_url, items}
 
-import { emailValido, montarEmail } from "../enviar-chave/nucleo.ts";
+import { emailValido, montarEmail, soOrigem } from "../enviar-chave/nucleo.ts";
 
 export const API_INFINITEPAY = "https://api.checkout.infinitepay.io";
 
@@ -64,7 +64,8 @@ export function telefoneInternacional(texto: unknown): string {
   return digitos.length === 10 || digitos.length === 11 ? `+55${digitos}` : "";
 }
 
-export function cabecalhosCors(permitida: string, origem: string | null): Record<string, string> {
+export function cabecalhosCors(site: string, origem: string | null): Record<string, string> {
+  const permitida = soOrigem(site);  // o site tem caminho (/dumtechhub); o Origin, nunca
   const locais = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
   const aceita = origem && (origem === permitida || locais.test(origem)) ? origem : permitida;
   return {

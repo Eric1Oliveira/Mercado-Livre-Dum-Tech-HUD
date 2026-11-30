@@ -68,10 +68,26 @@ ${extras.map((linha) => `<p style="margin:12px 0 0;font-size:14px;color:#4a4a5c"
   return { assunto: ASSUNTO, texto, html };
 }
 
+/** "https://dumtechsolution.com/dumtechhub" -> "https://dumtechsolution.com".
+ *
+ * O navegador manda no `Origin` so esquema + host, nunca o caminho. O endereco
+ * do site tem caminho desde que o Hub mudou para /dumtechhub (30/11/2026):
+ * comparado inteiro, nunca bateria e o pagamento seria recusado. Qualquer
+ * coisa que nao seja um endereco ("*", "") volta como veio. */
+export function soOrigem(endereco: string): string {
+  try {
+    const url = new URL(endereco);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : endereco;
+  } catch {
+    return endereco;
+  }
+}
+
 /** Quem pode chamar do navegador (o painel). Vazio = qualquer origem (o token decide). */
 export function cabecalhosCors(origemPermitida: string, origemPedido: string | null): Record<string, string> {
-  const origem = !origemPermitida || origemPermitida === "*" ? "*"
-    : origemPedido === origemPermitida ? origemPermitida : "null";
+  const permitida = soOrigem(origemPermitida);
+  const origem = !permitida || permitida === "*" ? "*"
+    : origemPedido === permitida ? permitida : "null";
   return {
     "Access-Control-Allow-Origin": origem,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

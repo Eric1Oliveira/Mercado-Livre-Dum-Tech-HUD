@@ -169,6 +169,16 @@ test("rotas e CORS", () => {
   assert.equal(cabecalhosCors(site, "https://golpe.com")["Access-Control-Allow-Origin"], site);
 });
 
+test("CORS: o site com caminho (/dumtechhub) continua aceitando a origem do dominio", () => {
+  // O navegador manda so a origem, nunca o caminho. Desde 30/11/2026 o
+  // DUMTECH_SITE_URL pode ser https://dumtechsolution.com/dumtechhub - se a
+  // comparacao fosse com o texto inteiro, o pagamento seria recusado.
+  const site = "https://dumtechsolution.com/dumtechhub";
+  const origem = "https://dumtechsolution.com";
+  assert.equal(cabecalhosCors(site, origem)["Access-Control-Allow-Origin"], origem);
+  assert.equal(cabecalhosCors(site, "https://golpe.com")["Access-Control-Allow-Origin"], origem);
+});
+
 // ------------------------------------------------------- chave por e-mail ---
 import { mandarChave } from "../checkout/nucleo.ts";
 
