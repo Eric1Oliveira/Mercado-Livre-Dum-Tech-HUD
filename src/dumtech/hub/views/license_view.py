@@ -263,16 +263,14 @@ class LicenseView(QWidget):
             if comprado:
                 caixa.addWidget(Pill("Liberado", "success"))
             else:
-                # quem nao tem: experimenta de graca ou compra, na mesma linha
+                # Desde a 1.15 nao ha teste gratis por modulo: o teste e do plano
+                # inteiro, pedido no site (o servidor recusa o de modulo para
+                # qualquer versao). Um teste antigo que ainda corra segue visivel.
                 if em_teste:
                     dias = atual.dias_de_teste(app)
                     caixa.addWidget(Pill(f"Teste grátis  ·  {fmt.contagem(dias, 'dia', 'dias')}", "accent"))
-                elif atual.teste_acabou(app):
-                    caixa.addWidget(Pill("Teste encerrado", "muted"))
-                elif atual.ativa and not atual.bloqueio:
-                    testar = Button("Testar 7 dias grátis", "", "ghost")
-                    testar.clicked.connect(lambda _=False, a=app: self.testar(a))
-                    caixa.addWidget(testar)
+                else:
+                    caixa.addWidget(Pill("Fora do seu plano", "muted"))
                 # o site nao vende mais modulo avulso: o upgrade abre o plano que tem este
                 botao = Button("Fazer upgrade", "arrow-up-right", "primary" if em_teste else "")
                 botao.setToolTip("Abre os planos com um que tenha este módulo já escolhido")
@@ -316,25 +314,6 @@ class LicenseView(QWidget):
             self._falha,
         )
 
-    def testar(self, app_id: str) -> None:
-        """Libera 7 dias gratis do modulo. Precisa de internet so agora."""
-        self._testando = app_id
-        self._ocupado(True, f"Liberando o teste grátis de {self._nome_do_app(app_id)}...")
-        tasks.executar(self, lambda: self.license_service.iniciar_teste(app_id),
-                       self._teste_liberado, self._falha)
-
-    def _teste_liberado(self, licenca: License) -> None:
-        app = getattr(self, "_testando", "")
-        self._ocupado(False)
-        self.refresh()
-        self.licenca_alterada.emit()
-        if licenca.teste_ativo(app):
-            self._mostrar_aviso(
-                f"Pronto: {self._nome_do_app(app)} liberado por 7 dias. Ele já está na barra de cima. "
-                "Gostou? O botão Comprar fica aqui e dentro do módulo.", "success")
-        else:
-            self._mostrar_aviso("O servidor aceitou, mas o teste ainda não chegou. Clique em "
-                                "Verificar licença em instantes.", "warning")
 
     def verificar(self) -> None:
         self._entitlements_antes = tuple(self.license_service.current.entitlements)

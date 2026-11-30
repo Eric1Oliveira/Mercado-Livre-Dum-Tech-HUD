@@ -98,32 +98,23 @@ begin
     select id into v_licenca from public.licencas where chave = v_chave;
     perform public.dumtech_ativar_licenca(v_chave, v_maquina, 'caixa');
 
-    -- quem nao tem a licenca ativada nesta maquina nao testa nada
-    r := public.dumtech_iniciar_teste(v_chave, 'OUTRA-MAQUINA', 'AGENDA');
-    assert r->>'erro' = 'licenca_invalida', 'maquina estranha comecou teste: ' || r::text;
+    -- desde 30/11/2026 o teste gratis e so do plano: o Hub (qualquer versao)
+    -- que pede teste de um modulo recebe a recusa com a mensagem pronta
+    foreach r in array array[
+        public.dumtech_iniciar_teste(v_chave, v_maquina, 'AGENDA'),
+        public.dumtech_iniciar_teste(v_chave, v_maquina, 'agenda'),
+        public.dumtech_iniciar_teste(v_chave, 'OUTRA-MAQUINA', 'AGENDA')] loop
+        assert not (r->>'ok')::boolean and r->>'erro' = 'teste_so_do_plano', 'teste por modulo voltou: ' || r::text;
+        assert r->>'mensagem' like '%plano%', 'recusa sem explicacao: ' || r::text;
+    end loop;
+    assert (select count(*) from public.licenca_testes where licenca_id = v_licenca) = 0, 'recusa gravou teste';
 
-    -- modulo que ja e dele nao vira teste
-    r := public.dumtech_iniciar_teste(v_chave, v_maquina, 'VENDAS');
-    assert r->>'erro' = 'ja_tem', 'testou o que ja tinha: ' || r::text;
-
-    -- comeca: 7 dias, e aparece na licenca como teste (nao como compra)
-    r := public.dumtech_iniciar_teste(v_chave, v_maquina, 'agenda');
-    assert (r->>'ok')::boolean, 'teste recusado: ' || r::text;
-    assert (r->>'termina_em')::timestamptz between now() + interval '6 days 23 hours'
-                                               and now() + interval '7 days 1 minute', 'prazo errado';
+    -- um teste que ja estivesse correndo aparece na licenca como teste (nao como compra)
+    insert into public.licenca_testes (licenca_id, produto_id, termina_em)
+    select v_licenca, p.id, now() + interval '7 days' from public.produtos p where p.codigo = 'AGENDA';
     r := public.dumtech_resposta_licenca(v_licenca);
     assert r->'testes' ? 'AGENDA', 'teste fora da licenca: ' || r::text;
     assert not (r->'produtos') ? 'AGENDA', 'teste virou compra: ' || r::text;
-
-    -- pedir de novo durante o teste nao estica nada
-    r := public.dumtech_iniciar_teste(v_chave, v_maquina, 'AGENDA');
-    assert (r->>'ok')::boolean, 'segundo pedido recusado durante o teste';
-    assert (select count(*) from public.licenca_testes where licenca_id = v_licenca) = 1;
-
-    -- acabou: nao da para testar o mesmo modulo outra vez
-    update public.licenca_testes set termina_em = now() - interval '1 minute' where licenca_id = v_licenca;
-    r := public.dumtech_iniciar_teste(v_chave, v_maquina, 'AGENDA');
-    assert r->>'erro' = 'teste_usado', 'testou duas vezes: ' || r::text;
 
     -- comprou durante/depois do teste: some dos testes, vira produto
     perform public.dumtech_liberar_produtos(v_licenca, array['AGENDA']);

@@ -45,6 +45,15 @@ class Novidade:
 #: versao -> o que mudou. So entra o que o cliente PERCEBE: correcao interna
 #: nao vira aviso. Escreva como quem explica no balcao, sem termo tecnico.
 VERSOES: dict[str, tuple[Novidade, ...]] = {
+    "1.15.0": (
+        Novidade(
+            "", "Módulos agora vêm no plano",
+            "Cada módulo faz parte de um plano. Na tela Licença, o que já é seu aparece como "
+            "Liberado, e o que ainda não está no seu plano mostra o botão Fazer upgrade: ele abre "
+            "os planos já com um que inclui aquele módulo. O teste grátis agora é do plano "
+            "completo, e não mais de um módulo por vez.",
+        ),
+    ),
     "1.14.0": (
         Novidade(
             "", "Upgrade de plano e tutoriais em vídeo",

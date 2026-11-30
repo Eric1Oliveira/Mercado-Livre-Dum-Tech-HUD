@@ -55,9 +55,10 @@ begin
       from public.licencas l where l.id = v_licenca;
     assert v_marca <> '' and v_marca = v_antiga, 'licenca sem teste mudou de impressao';
 
-    -- 2. o Hub pede o teste da Agenda: a impressao muda (o Hub busca a licenca)
-    r := public.dumtech_iniciar_teste(v_chave, v_maquina, 'AGENDA');
-    assert (r->>'ok')::boolean, 'teste recusado: ' || r::text;
+    -- 2. um teste da Agenda passa a valer: a impressao muda (o Hub busca a licenca).
+    --    Gravado direto: desde 30/11/2026 o Hub nao abre mais teste por modulo.
+    insert into public.licenca_testes (licenca_id, produto_id, termina_em)
+    select v_licenca, p.id, now() + interval '7 days' from public.produtos p where p.codigo = 'AGENDA';
     assert public.dumtech_licenca_marca(v_chave, v_maquina) <> v_marca, 'teste novo nao mudou a impressao';
     v_marca := public.dumtech_licenca_marca(v_chave, v_maquina);
 

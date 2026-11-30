@@ -69,8 +69,10 @@ begin
     r := public.dumtech_celular_dados(v_token);
     assert (r->'modulos') ? 'ORDENS', 'modulo novo nao chegou ao celular: ' || r::text;
 
-    -- teste gratis valendo tambem aparece
-    perform public.dumtech_iniciar_teste(v_chave, v_maquina, 'AGENDA');
+    -- teste gratis valendo tambem aparece (desde 30/11/2026 o Hub nao abre mais
+    -- teste por modulo; o que ja estivesse correndo e gravado direto aqui)
+    insert into public.licenca_testes (licenca_id, produto_id, termina_em)
+    select v_licenca, p.id, now() + interval '7 days' from public.produtos p where p.codigo = 'AGENDA';
     r := public.dumtech_celular_dados(v_token);
     assert (r->'modulos') ? 'AGENDA', 'teste gratis fora do celular: ' || r::text;
 
