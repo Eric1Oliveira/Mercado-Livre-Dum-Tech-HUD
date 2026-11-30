@@ -180,15 +180,32 @@ if ($SemAvisar) {
   return
 }
 
-# 5. registra - por ultimo, depois de o arquivo estar comprovadamente no ar
+# 5. registra - por ultimo, depois de o arquivo estar comprovadamente no ar.
+#    Nas DUAS tabelas: hub_versoes e o que os Hubs leem; hub_lancamentos e o que
+#    o painel enxerga para Forcar, Atualizar por cliente e Recolher. So com a
+#    primeira, o painel respondia "Esta versao nao esta disponivel para lancar"
+#    (aconteceu com a 1.13.1 e a 1.15.0).
 $notasSql = $Notas.Replace("'", "''")
 $obrig = if ($Obrigatoria) { "true" } else { "false" }
 $quieta = if ($Silenciosa) { "true" } else { "false" }
-$sql = "update public.hub_versoes set versao = '$versao', url = '$url', sha256 = '$sha', " +
+$sql = "begin;`n" +
+       "update public.hub_versoes set versao = '$versao', url = '$url', sha256 = '$sha', " +
        "tamanho = $tamanho, notas = '$notasSql', obrigatoria = $obrig, automatica = true, " +
-       "silenciosa = $quieta, atualizado_em = now() where id = 1"
-npx supabase db query --linked $sql | Out-Null
-if ($LASTEXITCODE -ne 0) {
+       "silenciosa = $quieta, atualizado_em = now() where id = 1;`n" +
+       "insert into public.hub_lancamentos (versao, url, sha256, tamanho, notas, liberada_em, forcada_em) values " +
+       "('$versao', '$url', '$sha', $tamanho, '$notasSql', now(), case when $obrig then now() end) " +
+       "on conflict (versao) do update set url = excluded.url, sha256 = excluded.sha256, " +
+       "tamanho = excluded.tamanho, notas = excluded.notas, descartada_em = null, " +
+       "liberada_em = coalesce(public.hub_lancamentos.liberada_em, now()), " +
+       "forcada_em = coalesce(public.hub_lancamentos.forcada_em, excluded.forcada_em);`n" +
+       "commit;"
+# por arquivo: o acento das notas nao sobrevive a linha de comando do PowerShell 5.1
+$arquivoSql = Join-Path $env:TEMP "dumtech-lancar-$versao.sql"
+[System.IO.File]::WriteAllText($arquivoSql, $sql, (New-Object System.Text.UTF8Encoding($false)))
+npx supabase db query --linked -f $arquivoSql | Out-Null
+$codigoRegistro = $LASTEXITCODE
+Remove-Item $arquivoSql -Force
+if ($codigoRegistro -ne 0) {
   throw "Nao consegui registrar (o CLI do Supabase esta na conta certa?). O arquivo ja esta no ar: registre pelo painel."
 }
 
