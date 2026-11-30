@@ -28,6 +28,10 @@ class TutoriaisTestCase(unittest.TestCase):
     def test_sem_codigo_o_link_sai_limpo(self) -> None:
         self.assertEqual(loja.url_tutoriais(), f"{SITE}/passo-a-passo/")
 
+    def test_cancelar_assinatura_abre_a_pagina_do_site(self) -> None:
+        """Hub 1.15.1: o botao da tela Licenca leva a pagina onde o cliente cancela sozinho."""
+        self.assertEqual(loja.url_assinatura(), f"{SITE}/assinatura/")
+
     def test_quem_tem_licenca_pede_o_codigo_pela_chave(self) -> None:
         cliente = mock.Mock()
         cliente.rpc.return_value = {"ok": True, "token": "t0k"}

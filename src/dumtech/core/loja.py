@@ -173,6 +173,12 @@ def url_tutoriais(token: str = "") -> str:
     return f"{endereco}?{urlencode({'t': token})}" if token else endereco
 
 
+def url_assinatura() -> str:
+    """A pagina onde o cliente cancela a assinatura sozinho (pede o link por e-mail)."""
+    base = url_base()
+    return f"{base}/assinatura/" if base else ""
+
+
 def e_da_loja(link: str) -> bool:
     """Este endereco e a NOSSA loja?
 

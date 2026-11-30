@@ -45,6 +45,14 @@ class Novidade:
 #: versao -> o que mudou. So entra o que o cliente PERCEBE: correcao interna
 #: nao vira aviso. Escreva como quem explica no balcao, sem termo tecnico.
 VERSOES: dict[str, tuple[Novidade, ...]] = {
+    "1.15.1": (
+        Novidade(
+            "", "Cancelar a assinatura, sem burocracia",
+            "Na tela Licença agora tem o botão Cancelar assinatura. Ele abre a página da DumTech: "
+            "você confirma pelo seu e-mail e pronto. O programa continua funcionando até o fim do "
+            "mês que você já pagou, e os seus dados nunca se perdem.",
+        ),
+    ),
     "1.15.0": (
         Novidade(
             "", "Módulos agora vêm no plano",

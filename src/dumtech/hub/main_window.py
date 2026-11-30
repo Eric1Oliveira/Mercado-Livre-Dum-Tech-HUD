@@ -48,7 +48,7 @@ from ..core.contacts import ContactsStore
 from ..core.hub_store import HubStore
 from ..core.licensing import LicenseService, modo_local_ligado
 from ..core.pagamentos import PagamentosService
-from ..core.loja import URL_PADRAO, LojaService, e_da_loja, url_compra, url_tutoriais
+from ..core.loja import URL_PADRAO, LojaService, e_da_loja, url_assinatura, url_compra, url_tutoriais
 from ..core.uso import UsoService
 from ..core import atualizacao as nucleo_atualizacao
 from ..core.atualizacao import AtualizacaoService
@@ -560,6 +560,7 @@ class HubWindow(QMainWindow):
         self.license_view.licenca_alterada.connect(self._on_license_changed)
         self.license_view.adquirir.connect(self.abrir_loja)
         self.license_view.comprar.connect(lambda codigo: self.abrir_loja((codigo,)))
+        self.license_view.cancelar_assinatura.connect(lambda: self._abrir_endereco(url_assinatura()))
         self.boas_vindas_view = BoasVindasView(self.settings, self.license_service,
                                                self.conta_service)
         self.boas_vindas_view.licenca_alterada.connect(self._on_license_changed)

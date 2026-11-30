@@ -31,6 +31,8 @@ class LicenseView(QWidget):
     adquirir = Signal()
     #: "Comprar" na linha de um modulo: a loja abre com ele ja no carrinho
     comprar = Signal(str)
+    #: "Cancelar assinatura": o Hub abre a pagina do site onde o cliente cancela sozinho
+    cancelar_assinatura = Signal()
 
     def __init__(
         self,
@@ -152,6 +154,17 @@ class LicenseView(QWidget):
         self.grade.setHorizontalSpacing(28)
         self.grade.setVerticalSpacing(14)
         card.body.addLayout(self.grade)
+
+        # Cancelar tem de ser tao facil quanto assinar (CDC): fica a vista, mas
+        # discreto. O site pede o e-mail e confirma por link - la e que se cancela.
+        rodape = QHBoxLayout()
+        rodape.addStretch(1)
+        self.botao_cancelar = Button("Cancelar assinatura", "", "ghost")
+        self.botao_cancelar.setToolTip("Abre no navegador a página onde você cancela a assinatura")
+        self.botao_cancelar.clicked.connect(self.cancelar_assinatura.emit)
+        self.botao_cancelar.setVisible(False)
+        rodape.addWidget(self.botao_cancelar)
+        card.body.addLayout(rodape)
         return card
 
     # ------------------------------------------------------------------- dados
@@ -216,6 +229,10 @@ class LicenseView(QWidget):
             bloco = QWidget()
             bloco.setLayout(caixa)
             self.grade.addWidget(bloco, linha, coluna)
+
+        # so assinatura de verdade e ainda valendo: teste sem cartao nao tem o que
+        # cancelar, e a ja cancelada nao receberia link nenhum do site
+        self.botao_cancelar.setVisible(atual.tipo == "assinatura" and atual.cobranca_motivo != "cancelou")
 
     def _conta_atual(self) -> str:
         """O e-mail com que este computador se cadastrou (se ja se cadastrou)."""
