@@ -30,14 +30,55 @@ Options -Indexes
   # 3) nada de arquivo de desenvolvimento publicado
   RewriteRule ^(tests/|servidor\.mjs|package\.json|README\.md|_headers|netlify\.toml) - [F,L]
 
-  # 4) o link de agendamento de cada empresa: /agendar/<endereco> abre a
-  #    mesma pagina, que le o endereco e pergunta ao servidor (js/agendar.js)
-  RewriteRule ^agendar/[a-z0-9-]+/?$ agendar/index.html [L]
+  # ---------------------------------------------------------------------- #
+  # REDIRECTS 301 — caminhos antigos → /dumtechhub/                        #
+  # NUNCA REMOVER: clientes em versoes muito antigas apontam para ca.       #
+  # O 301 e seguido automaticamente pelo browser, pelo Python requests e    #
+  # pelo Hub independentemente da versao instalada.                         #
+  # ---------------------------------------------------------------------- #
 
-  # 5) desde a mensalidade (03/11/2026) nao ha mais kit vitalicio a venda: o
-  #    link antigo de kit (/kit/comercio/...), que pode estar em anuncio, leva
-  #    ao plano na pagina inicial em vez de dar erro
-  RewriteRule ^kit(/.*)?$ /#plano [NE,L,R=302]
+  # 4a) instalador com versao no nome e generico
+  RewriteRule ^baixar/(.+)$ /dumtechhub/baixar/$1 [L,R=301]
+  RewriteRule ^baixar/?$ /dumtechhub/baixar/ [L,R=301]
+
+  # 4b) painel
+  RewriteRule ^painel/(.*)$ /dumtechhub/painel/$1 [L,R=301]
+  RewriteRule ^painel$ /dumtechhub/painel/ [L,R=301]
+
+  # 4c) guia
+  RewriteRule ^guia/(.+)$ /dumtechhub/guia/$1 [L,R=301]
+  RewriteRule ^guia/?$ /dumtechhub/guia/ [L,R=301]
+
+  # 4d) agendamento: link enviado por e-mail e WhatsApp ao cliente final
+  RewriteRule ^agendar/(.+)$ /dumtechhub/agendar/$1 [L,R=301]
+  RewriteRule ^agendar/?$ /dumtechhub/agendar/ [L,R=301]
+
+  # 4e) celular: NAO usa redirect - servido nos dois caminhos simultaneamente
+  #     porque a Service Worker tem escopo fixo e perderia o cache offline.
+  #     O publicar_site.ps1 copia o conteudo para os DOIS destinos.
+  # (sem regra aqui para /celular/)
+
+  # 4f) demais secoes
+  RewriteRule ^pedido/(.*)$ /dumtechhub/pedido/$1 [L,R=301]
+  RewriteRule ^pedido$ /dumtechhub/pedido/ [L,R=301]
+  RewriteRule ^passo-a-passo/(.*)$ /dumtechhub/passo-a-passo/$1 [L,R=301]
+  RewriteRule ^passo-a-passo$ /dumtechhub/passo-a-passo/ [L,R=301]
+  RewriteRule ^videos/(.*)$ /dumtechhub/videos/$1 [L,R=301]
+  RewriteRule ^videos$ /dumtechhub/videos/ [L,R=301]
+
+  # 4g) kit: link antigo leva ao plano na pagina do hub
+  RewriteRule ^kit(/.*)?$ /dumtechhub/#plano [NE,L,R=302]
+
+  # ---------------------------------------------------------------------- #
+  # ROUTING do Hub em /dumtechhub/                                          #
+  # ---------------------------------------------------------------------- #
+
+  # 5) o link de agendamento de cada empresa: /dumtechhub/agendar/<endereco>
+  #    abre a mesma pagina, que le o endereco e pergunta ao servidor
+  RewriteRule ^dumtechhub/agendar/[a-z0-9-]+/?$ dumtechhub/agendar/index.html [L]
+
+  # 6) kit dentro de /dumtechhub
+  RewriteRule ^dumtechhub/kit(/.*)?$ /dumtechhub/#plano [NE,L,R=302]
 </IfModule>
 
 # ---------------------------------------------------------------- tipos -----
