@@ -35,7 +35,15 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0
+; Windows 10 1703 (build 15063) para cima: o Qt 6.8 da interface chama funcoes
+; do Windows que o Windows 10 antigo (1507/1511/1607, LTSB 2015/2016) nao tem - la
+; o Hub instalava e quebrava ao abrir ("DLL load failed while importing QtCore").
+; Caso real (dez/2026): Windows 10 1607, build 14393. Na 1607 o SetThreadDescription
+; so existe na KernelBase.dll; o Qt6Core importa da kernel32, que so tem a partir da 1703.
+; 1703 e o piso REAL (qwindows.dll importa SetProcessDpiAwarenessContext): abaixo
+; dele o Hub nao abre de jeito nenhum, entao esta trava nunca barra quem ja usa.
+; Nao subir para 1809 (suporte oficial do Qt) sem conferir os clientes 1703-1803.
+MinVersion=10.0.15063
 CloseApplications=yes
 RestartApplications=no
 ; log em %TEMP%\Setup Log *.txt: e por ele que o suporte ve o que houve
@@ -46,6 +54,10 @@ VersionInfoDescription=Instalador do DumTech Hub
 
 [Languages]
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Messages]
+; no lugar de "requer a Windows versao 10.0.15063 ou superior"
+WinVersionTooLowError=O Windows deste computador está desatualizado e o DumTech Hub não funciona nele.%n%nO DumTech Hub precisa do Windows 10 versão 1703 ou mais nova (ou do Windows 11). Abra Configurações > Atualização e Segurança > Windows Update, instale todas as atualizações e rode este instalador de novo.%n%nPara ver a versão: tecle Windows + R, digite winver e aperte Enter.
 
 [Tasks]
 Name: "atalho"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
