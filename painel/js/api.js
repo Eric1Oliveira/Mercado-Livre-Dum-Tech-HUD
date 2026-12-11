@@ -223,7 +223,9 @@ export async function sair() {
   esquecerSessao();
   if (!atual?.token) return;
   try {
-    await fetch(`${AUTH()}/logout`, {
+    // scope=local: encerra so ESTA sessao. Sem ele o Supabase encerra todas as
+    // sessoes da conta - inclusive a do DUM Master conectado ao Hub com ela.
+    await fetch(`${AUTH()}/logout?scope=local`, {
       method: "POST",
       headers: { apikey: CONFIG.SUPABASE_ANON, Authorization: `Bearer ${atual.token}` },
     });
